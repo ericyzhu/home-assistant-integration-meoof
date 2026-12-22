@@ -145,7 +145,7 @@ entity: sensor.your_feeder_feed_history
 ```yaml
 type: custom:meoof-latest-eating
 entity: sensor.your_feeder_latest_eating
-camera_entity: camera.your_feeder_latest_eating
+image_entity: image.your_feeder_latest_eating
 ```
 
 实体 ID 以 HA 实际生成结果为准，可在 设置 → 设备与服务 → 实体 中查询。
@@ -158,7 +158,7 @@ camera_entity: camera.your_feeder_latest_eating
 2. 建议每只宠物添加多张，包括正面、侧面、白天和彩色/夜视画面。
 3. 可在记录纠错卡片里维护完整图库；纠错时勾选“加入识别图库”，提交后该截图会立刻作为该宠物的参考样本保存。
 
-本地档案和截图位于 `/config/.meoof-cats/`。单只宠物默认只保留最近 10 张档案样本，识别会使用其中最近的样本。
+本地档案和截图位于 `/config/.meoof-pets/`。单只宠物默认只保留最近 10 张档案样本，识别会使用其中最近的样本。
 
 ### 外部视觉模型
 
@@ -221,7 +221,7 @@ test_entity: button.your_feeder_test_food_level
 - 喂食记录、最近喂食、觅食记录、最近觅食
 - 今日出粮计划、智能抑制出粮记录
 - 最近进食宠物，日/周/月进食汇总，宠物档案
-- 实时监控、最近进食截图及档案样本 camera
+- 实时监控 camera；最近进食截图、待分类截图及档案样本 image
 - 手动出粮、下载回放、归类/跳过待分类记录 button
 - 出粮份数 number、待分类宠物 select、宠物档案名称 text
 

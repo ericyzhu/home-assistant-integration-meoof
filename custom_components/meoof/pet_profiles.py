@@ -3,7 +3,7 @@ import pathlib
 import hashlib
 import hmac
 import secrets
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 
 class PetProfiles:
@@ -15,6 +15,7 @@ class PetProfiles:
         self.data = {"profiles": {}, "events": []}
         self._profile_avatars_cache = {}
         self._profile_sample_urls_cache = {}
+        self._profile_sample_times_cache = {}
 
     def load(self):
         try:
@@ -199,6 +200,7 @@ class PetProfiles:
         """Refresh on worker-thread mutations so entity properties stay I/O free."""
         result = {}
         sample_urls = {}
+        sample_times = {}
         for name in self.data.get("profiles", {}):
             folder = self.root / "profiles" / name
             samples = sorted(folder.glob("*.jpg"), reverse=True)
@@ -206,12 +208,20 @@ class PetProfiles:
                 result[name] = self.profile_url(name, samples[0].name)
                 sample_urls[name] = [self.profile_url(name, item.name)
                                      for item in samples]
+                sample_times[name] = [
+                    datetime.fromtimestamp(item.stat().st_mtime, timezone.utc)
+                    for item in samples]
         self._profile_avatars_cache = result
         self._profile_sample_urls_cache = sample_urls
+        self._profile_sample_times_cache = sample_times
 
     def profile_sample_url(self, name, index):
         urls = self._profile_sample_urls_cache.get(name, [])
         return urls[index] if 0 <= index < len(urls) else None
+
+    def profile_sample_updated(self, name, index):
+        times = self._profile_sample_times_cache.get(name, [])
+        return times[index] if 0 <= index < len(times) else None
 
     def profile_url(self, name, filename):
         key = f"profile/{name}/{filename}"

@@ -218,7 +218,7 @@ class MeoofLatestEatingCard extends HTMLElement {
   esc(value) { return String(value ?? "").replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   render() {
     if (!this._hass) return;
-    const camera = meoofEntityByRole(this._hass, 'latest_eating_camera', this.config.camera_entity);
+    const camera = meoofEntityByRole(this._hass, 'latest_eating_camera', this.config.image_entity || this.config.camera_entity);
     const latest = meoofEntityByRole(this._hass, 'latest_eating', this.config.entity);
     const picture = latest?.attributes?.image_url || camera?.attributes?.entity_picture || '';
     const pet = latest?.attributes?.pet || '暂无记录';
