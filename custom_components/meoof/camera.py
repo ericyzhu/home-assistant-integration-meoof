@@ -77,6 +77,14 @@ class MeoofPendingReviewCamera(MeoofEntity, Camera):
                 "event_id": latest.get("event_id"),
                 "event_time": latest.get("time")}
 
+    @property
+    def entity_picture(self):
+        pending = (self.coordinator.data or {}).get("pets", {}).get("pending_review", [])
+        snapshot = pending[-1].get("snapshot") if pending else None
+        if not snapshot:
+            return None
+        return self.coordinator.client.pet_profiles.snapshot_url(snapshot)
+
     async def async_camera_image(self, width=None, height=None):
         return await self.coordinator.client.pending_review_image()
 
@@ -100,6 +108,14 @@ class MeoofLatestEatingCamera(MeoofEntity, Camera):
         latest = (self.coordinator.data or {}).get("pets", {}).get("latest") or {}
         return {"pet": latest.get("pet"), "event_time": latest.get("time"),
                 "meoof_card_role": "latest_eating_camera"}
+
+    @property
+    def entity_picture(self):
+        latest = (self.coordinator.data or {}).get("pets", {}).get("latest") or {}
+        snapshot = latest.get("snapshot")
+        if not snapshot:
+            return None
+        return self.coordinator.client.pet_profiles.snapshot_url(snapshot)
 
     async def async_camera_image(self, width=None, height=None):
         return await self.coordinator.client.latest_eating_image()
@@ -125,6 +141,11 @@ class MeoofProfileSampleCamera(MeoofEntity, Camera):
     def extra_state_attributes(self):
         return {"pet": self.coordinator.client.pet_name,
                 "sample_number": self._index + 1}
+
+    @property
+    def entity_picture(self):
+        return self.coordinator.client.pet_profiles.profile_sample_url(
+            self.coordinator.client.pet_name, self._index)
 
     async def async_camera_image(self, width=None, height=None):
         return await self.coordinator.client.profile_sample_image(self._index)

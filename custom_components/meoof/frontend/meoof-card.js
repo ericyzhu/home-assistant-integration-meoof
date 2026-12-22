@@ -220,7 +220,7 @@ class MeoofLatestEatingCard extends HTMLElement {
     if (!this._hass) return;
     const camera = meoofEntityByRole(this._hass, 'latest_eating_camera', this.config.camera_entity);
     const latest = meoofEntityByRole(this._hass, 'latest_eating', this.config.entity);
-    const picture = camera?.attributes?.entity_picture || '';
+    const picture = latest?.attributes?.image_url || camera?.attributes?.entity_picture || '';
     const pet = latest?.attributes?.pet || '暂无记录';
     const rawTime = latest?.attributes?.time || latest?.attributes?.event_time;
     const time = rawTime ? new Date(rawTime).toLocaleString('zh-CN',{hour12:false}) : '';

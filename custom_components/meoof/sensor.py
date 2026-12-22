@@ -274,8 +274,13 @@ class MeoofLatestEating(MeoofEntity, SensorEntity):
 
     @property
     def extra_state_attributes(self):
-        return ((self.coordinator.data or {}).get("pets", {}).get("latest") or {}) | {
-            "meoof_card_role": "latest_eating"}
+        latest = (self.coordinator.data or {}).get("pets", {}).get("latest") or {}
+        attrs = latest | {"meoof_card_role": "latest_eating"}
+        snapshot = latest.get("snapshot")
+        if snapshot:
+            attrs["image_url"] = self.coordinator.client.pet_profiles.snapshot_url(
+                snapshot)
+        return attrs
 
 
 class MeoofEatingSummary(MeoofEntity, SensorEntity):

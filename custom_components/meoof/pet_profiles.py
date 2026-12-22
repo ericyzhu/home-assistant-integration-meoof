@@ -14,6 +14,7 @@ class PetProfiles:
         self.path = self.root / "data.json"
         self.data = {"profiles": {}, "events": []}
         self._profile_avatars_cache = {}
+        self._profile_sample_urls_cache = {}
 
     def load(self):
         try:
@@ -197,12 +198,20 @@ class PetProfiles:
     def _refresh_profile_avatar_cache(self):
         """Refresh on worker-thread mutations so entity properties stay I/O free."""
         result = {}
+        sample_urls = {}
         for name in self.data.get("profiles", {}):
             folder = self.root / "profiles" / name
             samples = sorted(folder.glob("*.jpg"), reverse=True)
             if samples:
                 result[name] = self.profile_url(name, samples[0].name)
+                sample_urls[name] = [self.profile_url(name, item.name)
+                                     for item in samples]
         self._profile_avatars_cache = result
+        self._profile_sample_urls_cache = sample_urls
+
+    def profile_sample_url(self, name, index):
+        urls = self._profile_sample_urls_cache.get(name, [])
+        return urls[index] if 0 <= index < len(urls) else None
 
     def profile_url(self, name, filename):
         key = f"profile/{name}/{filename}"
