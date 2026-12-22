@@ -79,5 +79,27 @@
       "invalid_image": "This image could not be processed"
     },
     "abort": {"no_cat_profiles": "No cat profiles exist yet"}
+  },
+  "entity": {
+    "binary_sensor": {
+      "left_bin_food": {
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      },
+      "right_bin_food": {
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      },
+      "low_food": {
+        "state": {
+          "on": "Yes",
+          "off": "No"
+        }
+      }
+    }
   }
 }

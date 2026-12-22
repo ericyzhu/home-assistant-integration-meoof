@@ -47,8 +47,9 @@ class MeoofRuntimeClient:
                         "armv7l": "arm"}.get(machine, machine)
         self.bundled_open_runtime = (self.runtime / "open" /
                                      f"meoof-open-runtime-linux-{runtime_arch}")
-        self.open_runtime = (pathlib.Path(tempfile.gettempdir()) /
-                             f"meoof-open-runtime-linux-{runtime_arch}")
+        self.open_runtime = pathlib.Path(
+            hass.config.path(".meoof-runtime",
+                             f"meoof-open-runtime-linux-{runtime_arch}"))
         self._open_runtime_ready = False
         self._open_runtime_lock = asyncio.Lock()
         self._open_host = None
@@ -100,9 +101,19 @@ class MeoofRuntimeClient:
     def _device(self):
         return json.loads(self.secrets_path.read_text(encoding="utf-8"))["devices"][0]
 
+    @property
+    def single_bin(self) -> bool:
+        """True for single-bin models (meoof_U66 / meoof_U66V)."""
+        try:
+            unit_type = str(self._device().get("unit_type", "")).strip().lower()
+        except (OSError, ValueError, KeyError, IndexError):
+            return False
+        return unit_type in ("meoof_u66", "meoof_u66v")
+
     def _prepare_open_runtime(self):
         if not self.bundled_open_runtime.is_file():
             return False
+        self.open_runtime.parent.mkdir(parents=True, exist_ok=True)
         # /config is commonly mounted noexec. Refresh the executable copy once
         # per integration load so same-sized runtime upgrades are not missed.
         # Replace atomically because another config entry may still be running
@@ -182,11 +193,25 @@ class MeoofRuntimeClient:
         data = bytes.fromhex(match.group(1))
         one = int.from_bytes(data[:4], "little")
         two = int.from_bytes(data[4:8], "little")
+        # Low-food bits follow the official App: dual-bin models (C1 / U56V)
+        # use 0x800 (left) and 0x1000 (right); single-bin models (U66 / U66V)
+        # use 0x20 via getCameraBoxFood(). All of them are 1 = 余粮不足.
+        if self.single_bin:
+            low_food = bool(two & 0x20) or bool(two & 0x800) or bool(two & 0x1000)
+            left_bin_food = not low_food
+            right_bin_food = left_bin_food
+        else:
+            low_food = bool(two & 0x800) or bool(two & 0x1000)
+            left_bin_food = not bool(two & 0x800)
+            right_bin_food = not bool(two & 0x1000)
         result["status"] = {
             "word_one": one, "word_two": two,
             "powered": not bool(two & 0x2), "food_blocked": bool(two & 0x40),
-            "child_lock": bool(two & 0x100), "left_bin_food": bool(two & 0x800),
-            "right_bin_food": bool(two & 0x1000), "voice_enabled": bool(two & 0x2000),
+            "child_lock": bool(two & 0x100),
+            "left_bin_food": left_bin_food,
+            "right_bin_food": right_bin_food,
+            "low_food": low_food,
+            "voice_enabled": bool(two & 0x2000),
             "led_enabled": bool(two & 0x8000), "battery": (two >> 16) & 0xff,
             "camera_live": not bool(two & 0x01000000),
             "eat_detection": {0: "off", 1: "low", 2: "middle", 3: "high"}[(two >> 26) & 3],
@@ -1118,9 +1143,11 @@ class MeoofRuntimeClient:
         # can conceal that damage, but nobuffer and an input fps filter discard
         # the only initial frame carrying SPS/PPS. Limit the output rate instead
         # and explicitly allow the recoverable frame to reach the JPEG encoder.
+        # Do not force -f h264: C2 (U66V/蛋卷) sends H.264 while C1 (U56V/慕斯)
+        # sends HEVC, and FFmpeg probes the raw Annex-B stream correctly.
         return [
             "ffmpeg", "-loglevel", "error", "-err_detect", "ignore_err",
-            "-flags", "+low_delay+output_corrupt", "-f", "h264", "-i",
+            "-flags", "+low_delay+output_corrupt", "-i",
             str(fifo), "-r", "5", "-f", "image2pipe", "-vcodec", "mjpeg",
             "-pix_fmt", "yuvj420p", "-q:v", "4", "pipe:1",
         ]

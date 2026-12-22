@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/binary"
 	"encoding/hex"
 	"errors"
@@ -40,14 +41,18 @@ func sendAndReceive(conn *tutk.Conn, controlType uint32, payload []byte) (uint32
 }
 
 func startVideo(conn *tutk.Conn) error {
-	if err := conn.WriteCommand(0xFF, []byte{0, 0}); err != nil {
-		return err
-	}
-	return conn.WriteCommand(0x1FF, make([]byte, 8))
+	// Match the official App: IPCAM_START (511) with a 4-byte little-endian
+	// channel number. The old 0xFF probe + 8-byte payload was verified only
+	// against C2 (Egg Roll) firmware.
+	return conn.WriteCommand(0x1FF, []byte{0, 0, 0, 0})
 }
 
-func isVideo(header []byte) bool {
-	return len(header) > 0 && (header[0] == tutk.CodecH264 || header[0] == tutk.CodecH265)
+// isVideo detects Annex-B video payloads by their start code. C1 (U56V/慕斯)
+// sends HEVC and its TUTK/25 trailer is not laid out like the C2 frame header,
+// so header[0] is not a reliable codec id.
+func isVideo(payload []byte) bool {
+	return bytes.HasPrefix(payload, []byte{0, 0, 0, 1}) ||
+		bytes.HasPrefix(payload, []byte{0, 0, 1})
 }
 
 func runRuntimeCommand(conn *tutk.Conn, mode string, args []string) error {
@@ -143,6 +148,22 @@ func runCamera(conn *tutk.Conn, path string, stream bool) error {
 	if err := startVideo(conn); err != nil {
 		return err
 	}
+	stopRequests := make(chan struct{})
+	defer close(stopRequests)
+	go func() {
+		ticker := time.NewTicker(2 * time.Second)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-stopRequests:
+				return
+			case <-ticker.C:
+				if err := conn.WriteCommand(0x1FF, []byte{0, 0, 0, 0}); err != nil {
+					fmt.Fprintf(os.Stderr, "iframe request failed: %v\n", err)
+				}
+			}
+		}
+	}()
 	output, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return err
@@ -153,12 +174,23 @@ func runCamera(conn *tutk.Conn, path string, stream bool) error {
 		limit = int(^uint(0) >> 1)
 	}
 	frames := 0
+	packets := 0
 	for frames < limit {
 		header, payload, err := conn.ReadPacket()
 		if err != nil {
 			return err
 		}
-		if !isVideo(header) || len(payload) == 0 {
+		packets++
+		if packets <= 40 && os.Getenv("MEOOF_DEBUG_PACKETS") != "" {
+			preview := payload
+			if len(preview) > 16 {
+				preview = preview[:16]
+			}
+			fmt.Printf("packet=%d bytes=%d hdr=%s payload=%s\n",
+				packets, len(payload),
+				hex.EncodeToString(header), hex.EncodeToString(preview))
+		}
+		if len(payload) == 0 || !isVideo(payload) {
 			continue
 		}
 		// This feeder labels its Annex-B H.264 frames as codec 0x50 even though
@@ -169,7 +201,12 @@ func runCamera(conn *tutk.Conn, path string, stream bool) error {
 		}
 		frames++
 		if frames <= 5 {
-			fmt.Printf("video_frame=%d bytes=%d codec=%d\n", frames, len(payload), header[0])
+			preview := payload
+			if len(preview) > 12 {
+				preview = preview[:12]
+			}
+			fmt.Printf("video_frame=%d bytes=%d head=%s\n",
+				frames, len(payload), hex.EncodeToString(preview))
 		}
 	}
 	fmt.Printf("video_frames=%d\n", frames)

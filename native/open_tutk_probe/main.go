@@ -59,11 +59,11 @@ func runCheck(conn *tutk.Conn, check string) (string, error) {
 		}
 		frames, payloadBytes := 0, 0
 		for frames < 3 {
-			header, payload, err := conn.ReadPacket()
+			_, payload, err := conn.ReadPacket()
 			if err != nil {
 				return "", err
 			}
-			if !isVideo(header) || len(payload) == 0 {
+			if len(payload) == 0 || !isVideo(payload) {
 				continue
 			}
 			frames++

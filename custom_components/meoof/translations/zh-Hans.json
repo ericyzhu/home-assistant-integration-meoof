@@ -73,5 +73,27 @@
       "invalid_image": "无法处理这张图片"
     },
     "abort": {"no_cat_profiles": "还没有猫咪档案"}
+  },
+  "entity": {
+    "binary_sensor": {
+      "left_bin_food": {
+        "state": {
+          "on": "是",
+          "off": "否"
+        }
+      },
+      "right_bin_food": {
+        "state": {
+          "on": "是",
+          "off": "否"
+        }
+      },
+      "low_food": {
+        "state": {
+          "on": "是",
+          "off": "否"
+        }
+      }
+    }
   }
 }
