@@ -15,7 +15,8 @@ class MeoofCoordinator(DataUpdateCoordinator[dict]):
         self.right_portions = 0
 
     async def async_feed(self) -> None:
-        await self.client.feed(self.left_portions)
+        if self.left_portions > 0 or self.right_portions > 0:
+            await self.client.feed(self.left_portions, self.right_portions)
 
     async def _async_update_data(self) -> dict:
         try:

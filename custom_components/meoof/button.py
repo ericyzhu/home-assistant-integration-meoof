@@ -76,7 +76,7 @@ class MeoofFeedButton(MeoofEntity, ButtonEntity):
         self._attr_unique_id = entry.entry_id + "-manual-feed"
 
     async def async_press(self):
-        if self.coordinator.left_portions == 0:
+        if self.coordinator.left_portions + self.coordinator.right_portions == 0:
             raise HomeAssistantError("出粮份数不能为 0")
         try:
             await self.coordinator.async_feed()

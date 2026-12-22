@@ -424,8 +424,8 @@ class MeoofRuntimeClient:
                                 name, type(exc).__name__)
         return len(candidates)
 
-    async def feed(self, portions):
-        return await self._run("feed", int(portions), 0)
+    async def feed(self, left: int, right: int = 0):
+        return await self._run("feed", int(left), int(right))
 
     async def feed_plan(self):
         fields = await self._run("feed-plan")
