@@ -102,13 +102,17 @@ class MeoofRuntimeClient:
         return json.loads(self.secrets_path.read_text(encoding="utf-8"))["devices"][0]
 
     @property
+    def unit_type(self) -> str:
+        """Return the cloud unitType (e.g. meoof_U56V)."""
+        try:
+            return str(self._device().get("unit_type", "")).strip()
+        except (OSError, ValueError, KeyError, IndexError):
+            return ""
+
+    @property
     def single_bin(self) -> bool:
         """True for single-bin models (meoof_U66 / meoof_U66V)."""
-        try:
-            unit_type = str(self._device().get("unit_type", "")).strip().lower()
-        except (OSError, ValueError, KeyError, IndexError):
-            return False
-        return unit_type in ("meoof_u66", "meoof_u66v")
+        return self.unit_type.lower() in ("meoof_u66", "meoof_u66v")
 
     def _prepare_open_runtime(self):
         if not self.bundled_open_runtime.is_file():

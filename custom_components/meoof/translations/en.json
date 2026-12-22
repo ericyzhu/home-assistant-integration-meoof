@@ -101,5 +101,13 @@
         }
       }
     }
+  },
+  "device": {
+    "mousse_feeder": {
+      "name": "Mousse Smart Pet Feeder"
+    },
+    "swissroll_feeder": {
+      "name": "Swissroll Smart Pet Feeder"
+    }
   }
 }

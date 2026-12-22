@@ -1,5 +1,5 @@
 {
-  "title": "觅凹自动喂食器",
+  "title": "觅凹宠物喂食器",
   "config": {
     "step": {
       "user": {
@@ -100,6 +100,14 @@
           "off": "否"
         }
       }
+    }
+  },
+  "device": {
+    "mousse_feeder": {
+      "name": "慕斯智能喂食器"
+    },
+    "swissroll_feeder": {
+      "name": "蛋卷智能喂食器"
     }
   }
 }
