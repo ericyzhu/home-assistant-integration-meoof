@@ -158,6 +158,20 @@ class PetProfiles:
                             hashlib.sha256).hexdigest()
         return bool(token) and hmac.compare_digest(expected, token)
 
+    def playback_url(self, filename):
+        key = f"playback/{filename}"
+        token = hmac.new(self.data["snapshot_secret"].encode(), key.encode(),
+                         hashlib.sha256).hexdigest()
+        from urllib.parse import quote
+        return (f"/api/meoof/playback/{quote(filename, safe='')}"
+                f"?token={token}")
+
+    def valid_playback_token(self, filename, token):
+        key = f"playback/{filename}"
+        expected = hmac.new(self.data["snapshot_secret"].encode(), key.encode(),
+                            hashlib.sha256).hexdigest()
+        return bool(token) and hmac.compare_digest(expected, token)
+
     def smart_feed_snapshot_url(self, filename):
         key = f"smart-feed/{filename}"
         token = hmac.new(self.data["snapshot_secret"].encode(), key.encode(),

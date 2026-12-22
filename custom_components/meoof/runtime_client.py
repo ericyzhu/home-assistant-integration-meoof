@@ -928,11 +928,11 @@ class MeoofRuntimeClient:
         record = records[0]
         event_id = str(record.get("id"))
         _, recording = await self._recording_for_event(record)
-        destination = pathlib.Path(self.hass.config.path(
-            "www", "meoof-playback", f"{event_id}.mp4"))
+        filename = f"{event_id}.mp4"
+        destination = self.pet_profiles.root / "playback" / filename
         await self._download_remote_file(recording["source"], destination, timeout=300)
         state = {"status": "ready", **recording,
-                 "url": f"/local/meoof-playback/{event_id}.mp4",
+                 "url": self.pet_profiles.playback_url(filename),
                  "bytes": destination.stat().st_size}
         self._recording_state[event_id] = state
         return state

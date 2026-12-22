@@ -234,7 +234,7 @@ test_entity: button.your_feeder_test_food_level
 - `/config/meoof-device-secrets.json`：登录凭据
 - `/config/.meoof-cats/`：宠物档案、事件与截图
 - `/config/.meoof-smart-feed/`：余粮检查截图
-- `/config/www/meoof-playback/`：已下载的录像（如需保留）
+- `/config/.meoof-pets/playback/`：已下载的录像（通过 `/api/meoof/playback/...` 签名接口访问，不再放在公开的 `/config/www`）
 
 移除集成不会自动删除这些私人数据。彻底卸载时，先在 HA 删除集成并重启，再删除 `custom_components/meoof`；确认无需恢复后，才手动删除上述数据目录。
 

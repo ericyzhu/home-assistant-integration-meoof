@@ -41,6 +41,73 @@ async def _async_reload_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     await hass.config_entries.async_reload(entry.entry_id)
 
 
+class MeoofPlaybackView(HomeAssistantView):
+    """Serve downloaded playback MP4s via signed, non-public URLs."""
+
+    url = "/api/meoof/playback/{filename}"
+    name = "api:meoof:playback"
+    requires_auth = False
+
+    async def get(self, request, filename):
+        if pathlib.Path(filename).name != filename or not filename.lower().endswith(".mp4"):
+            raise web.HTTPNotFound()
+        hass = request.app["hass"]
+        for coordinator in hass.data.get(DOMAIN, {}).values():
+            profiles = getattr(getattr(coordinator, "client", None), "pet_profiles", None)
+            if profiles is None:
+                continue
+            if not profiles.valid_playback_token(filename, request.query.get("token")):
+                continue
+            path = profiles.root / "playback" / filename
+            if not path.is_file():
+                raise web.HTTPNotFound()
+            return await self._serve(request, path)
+        raise web.HTTPNotFound()
+
+    async def _serve(self, request, path):
+        size = path.stat().st_size
+        start, end, status = 0, max(0, size - 1), 200
+        range_header = request.headers.get("Range", "")
+        if range_header.startswith("bytes="):
+            spec = range_header[6:].split(",", 1)[0].strip()
+            try:
+                if spec.startswith("-"):
+                    start = max(0, size - int(spec[1:]))
+                else:
+                    first, _, last = spec.partition("-")
+                    start = int(first) if first else 0
+                    end = int(last) if last else size - 1
+                if start < 0 or start >= size or end < start:
+                    raise ValueError
+                end = min(end, size - 1)
+                status = 206
+            except (ValueError, TypeError):
+                raise web.HTTPRequestRangeNotSatisfiable(
+                    headers={"Content-Range": f"bytes */{size}"}) from None
+        length = max(0, end - start + 1)
+        response = web.StreamResponse(status=status, headers={
+            "Content-Type": "video/mp4",
+            "Accept-Ranges": "bytes",
+            "Content-Length": str(length),
+            "Cache-Control": "private, max-age=3600",
+        })
+        if status == 206:
+            response.headers["Content-Range"] = f"bytes {start}-{end}/{size}"
+        await response.prepare(request)
+        if length:
+            with path.open("rb") as file:
+                file.seek(start)
+                remaining = length
+                while remaining > 0:
+                    chunk = await asyncio.to_thread(file.read, min(65536, remaining))
+                    if not chunk:
+                        break
+                    await response.write(chunk)
+                    remaining -= len(chunk)
+        await response.write_eof()
+        return response
+
+
 class MeoofEatingSnapshotView(HomeAssistantView):
     """Serve archived eating snapshots to authenticated HA users."""
 
@@ -179,6 +246,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     # that call async_setup_entry directly without running async_setup first.
     await _async_register_frontend(hass)
     if not domain_data.get("snapshot_view_registered"):
+        hass.http.register_view(MeoofPlaybackView)
         hass.http.register_view(MeoofEatingSnapshotView)
         hass.http.register_view(MeoofProfileImageView)
         hass.http.register_view(MeoofSmartFeedSnapshotView)
