@@ -108,6 +108,7 @@ class MeoofRawStatus(MeoofEntity, SensorEntity):
 class MeoofFeedHistory(MeoofEntity, SensorEntity):
     _attr_name = "喂食记录"
     _attr_icon = "mdi:history"
+    _unrecorded_attributes = frozenset({"records"})
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -126,6 +127,7 @@ class MeoofFeedHistory(MeoofEntity, SensorEntity):
         return {"records": [_format_feed_record(item)
                             for item in history.get("records", [])],
                 "reauth_required": history.get("reauth_required", False),
+                "single_bin": self.coordinator.client.single_bin,
                 "meoof_card_role": "feed_history"}
 
 
@@ -189,6 +191,7 @@ def _format_foraging_record(record, recordings=None):
 class MeoofForagingHistory(MeoofEntity, SensorEntity):
     _attr_name = "觅食记录"
     _attr_icon = "mdi:paw"
+    _unrecorded_attributes = frozenset({"records"})
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)

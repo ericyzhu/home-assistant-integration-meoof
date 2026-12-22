@@ -54,6 +54,8 @@ class MeoofRuntimeClient:
         self._open_runtime_lock = asyncio.Lock()
         self._open_host = None
         self.secrets_path = pathlib.Path(hass.config.path("meoof-device-secrets.json"))
+        self._unit_type = ""
+        self._unit_type_loaded = False
         self._camera_lock = asyncio.Lock()
         self._camera_active = False
         self._camera_process = None
@@ -101,13 +103,20 @@ class MeoofRuntimeClient:
     def _device(self):
         return json.loads(self.secrets_path.read_text(encoding="utf-8"))["devices"][0]
 
+    async def async_load_unit_type(self) -> None:
+        """Read unitType once from the secrets file without blocking the loop."""
+        try:
+            device = await self.hass.async_add_executor_job(self._device)
+        except (OSError, ValueError, KeyError, IndexError):
+            self._unit_type = ""
+        else:
+            self._unit_type = str(device.get("unit_type", "")).strip()
+        self._unit_type_loaded = True
+
     @property
     def unit_type(self) -> str:
         """Return the cloud unitType (e.g. meoof_U56V)."""
-        try:
-            return str(self._device().get("unit_type", "")).strip()
-        except (OSError, ValueError, KeyError, IndexError):
-            return ""
+        return self._unit_type
 
     @property
     def single_bin(self) -> bool:
@@ -166,7 +175,17 @@ class MeoofRuntimeClient:
         process = await asyncio.create_subprocess_exec(
             *self._command(*args), cwd=self.runtime, env=self._environment(device),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
-        stdout, stderr = await asyncio.wait_for(process.communicate(), timeout)
+        try:
+            stdout, stderr = await asyncio.wait_for(
+                process.communicate(), timeout)
+        except TimeoutError:
+            process.kill()
+            try:
+                await process.wait()
+            except OSError:
+                pass
+            raise TimeoutError(
+                f"Meoof runtime timed out after {timeout}s") from None
         fields = {}
         for line in stdout.decode(errors="replace").splitlines():
             match = FIELDS.match(line)
@@ -179,6 +198,8 @@ class MeoofRuntimeClient:
         return fields
 
     async def status(self):
+        if not self._unit_type_loaded:
+            await self.async_load_unit_type()
         if time.monotonic() >= self._petkit_sync_expires:
             synced = await self._sync_petkit_profiles()
             self._petkit_sync_expires = time.monotonic() + (3600 if synced else 30)
@@ -669,7 +690,8 @@ class MeoofRuntimeClient:
             except asyncio.CancelledError:
                 return
             except Exception as exc:
-                _LOGGER.warning("Smart feed precheck failed: %s", type(exc).__name__)
+                _LOGGER.warning("Smart feed precheck failed: %s: %s",
+                                type(exc).__name__, exc)
             await asyncio.sleep(30)
 
     async def _check_upcoming_feed(self):

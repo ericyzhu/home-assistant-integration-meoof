@@ -97,7 +97,8 @@ class MeoofPlaybackButton(MeoofEntity, ButtonEntity):
             await self.coordinator.client.download_latest_playback()
             await self.coordinator.async_request_refresh()
         except Exception as exc:
-            raise HomeAssistantError(f"下载觅食回放失败: {exc}") from exc
+            raise HomeAssistantError(
+                f"下载觅食回放失败: {exc or type(exc).__name__}") from exc
 
 
 class MeoofPetProfileButton(MeoofEntity, ButtonEntity):

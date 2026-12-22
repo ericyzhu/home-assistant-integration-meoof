@@ -182,6 +182,7 @@ class MeoofFeedTimeline extends HTMLElement {
     const previousScroll = this._resetScroll ? 0 : (this.querySelector('.timeline')?.scrollTop || 0);
     this._resetScroll = false;
     const entity = meoofEntityByRole(this._hass, 'feed_history', this.config?.entity);
+    const singleBin = this.config?.single_bin ?? (entity?.attributes?.single_bin === true);
     const all = entity?.attributes?.records || [];
     const now = new Date(), today = new Date(now.getFullYear(),now.getMonth(),now.getDate());
     const starts = {today, week:new Date(now.getTime()-7*86400000), month:new Date(now.getTime()-30*86400000)};
@@ -191,9 +192,11 @@ class MeoofFeedTimeline extends HTMLElement {
     let lastDay = '';
     const timeline = records.map(item => {
       const date = new Date(item.time), day = this.formatDate(date), showDay = day !== lastDay; lastDay = day;
-      const portions = Number(item.actual_portions ?? item.left_actual_portions ?? 0);
+      const leftPortions = Number(item.left_actual_portions ?? 0);
+      const rightPortions = Number(item.right_actual_portions ?? 0);
+      const portions = Number(item.actual_portions ?? 0);
       const mode = item.feed_mode || (item.feed_type_code === 2 ? '手动' : '计划');
-      return `${showDay ? `<div class="day">${day}</div>` : ''}<div class="entry"><div class="rail"><i></i></div><div class="time">${date.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})}</div><div class="mode ${mode==='手动'?'manual':''}">${mode}</div><div class="portions"><strong>${portions}</strong> 份</div></div>`;
+      return `${showDay ? `<div class="day">${day}</div>` : ''}<div class="entry"><div class="rail"><i></i></div><div class="time">${date.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',hour12:false})}</div><div class="mode ${mode==='手动'?'manual':''}">${mode}</div><div class="portions">${singleBin ? `<strong>${portions}</strong> 份` : `<strong>${leftPortions}</strong> 份 ｜ <strong>${rightPortions}</strong> 份`}</div></div>`;
     }).join('') || '<div class="empty">这个时间段暂无出粮记录</div>';
     this.innerHTML = `<ha-card><style>
       ha-card{padding:18px}.header{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.title{font-size:20px;font-weight:650}.chips{display:flex;gap:6px}.chip{border:0;border-radius:999px;padding:6px 10px;background:var(--secondary-background-color);color:var(--primary-text-color)}.chip b{margin-left:5px;font-size:11px}.chip.active{background:var(--primary-color);color:white}

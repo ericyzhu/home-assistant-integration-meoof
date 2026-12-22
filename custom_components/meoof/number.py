@@ -1,5 +1,4 @@
 from homeassistant.components.number import NumberEntity
-from homeassistant.helpers import entity_registry as er
 
 from .const import DOMAIN
 from .entity import MeoofEntity
@@ -7,15 +6,15 @@ from .entity import MeoofEntity
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    registry = er.async_get(hass)
-    obsolete = registry.async_get_entity_id(
-        "number", DOMAIN, entry.entry_id + "-right-portions"
-    )
-    if obsolete:
-        registry.async_remove(obsolete)
-    async_add_entities([
-        MeoofPortions(coordinator, entry, "left", "出粮份数"),
-    ])
+    single_bin = coordinator.client.single_bin
+    entities = [
+        MeoofPortions(coordinator, entry, "left", "出粮份数" if single_bin else "左仓出粮份数"),
+    ]
+    if not single_bin:
+        entities.append(
+            MeoofPortions(coordinator, entry, "right", "右仓出粮份数")
+        )
+    async_add_entities(entities)
 
 
 class MeoofPortions(MeoofEntity, NumberEntity):

@@ -184,7 +184,9 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MeoofSmartFeedSnapshotView)
         hass.http.register_view(MeoofManageView)
         domain_data["snapshot_view_registered"] = True
-    coordinator = MeoofCoordinator(hass, MeoofRuntimeClient(hass, entry))
+    client = MeoofRuntimeClient(hass, entry)
+    await client.async_load_unit_type()
+    coordinator = MeoofCoordinator(hass, client)
     await asyncio.to_thread(coordinator.client.pet_profiles.load)
     await coordinator.async_config_entry_first_refresh()
     domain_data[entry.entry_id] = coordinator
