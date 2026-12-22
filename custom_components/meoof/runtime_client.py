@@ -7,7 +7,6 @@ import pathlib
 import platform
 import re
 import shutil
-import tempfile
 import time
 import urllib.request
 import logging
@@ -175,17 +174,22 @@ class MeoofRuntimeClient:
         process = await asyncio.create_subprocess_exec(
             *self._command(*args), cwd=self.runtime, env=self._environment(device),
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
+        communicate = asyncio.create_task(process.communicate())
         try:
             stdout, stderr = await asyncio.wait_for(
-                process.communicate(), timeout)
+                asyncio.shield(communicate), timeout)
         except TimeoutError:
             process.kill()
             try:
-                await process.wait()
-            except OSError:
-                pass
+                stdout, stderr = await communicate
+            except (OSError, asyncio.CancelledError):
+                stdout = stderr = b""
+            lines = [line for line in stdout.decode(errors="replace").splitlines()
+                     if line.strip()]
+            detail = " | ".join(lines[-3:])
             raise TimeoutError(
-                f"Meoof runtime timed out after {timeout}s") from None
+                f"Meoof runtime timed out after {timeout}s"
+                + (f" ({detail})" if detail else "")) from None
         fields = {}
         for line in stdout.decode(errors="replace").splitlines():
             match = FIELDS.match(line)
@@ -862,9 +866,12 @@ class MeoofRuntimeClient:
                       if local_time.utcoffset() else 0))
         target = timestamp + offset
         day = local_time.strftime("%Y/%m/%d")
+        # Official App: single-bin (U66/U66V) records live under /tmp/sdcard,
+        # dual-bin (U56V and others) under /tmp/mnt/sdcard.
+        sdcard = "/tmp/sdcard" if self.single_bin else "/tmp/mnt/sdcard"
         cache = self.pet_profiles.root / "recording-cache"
         index_path = cache / (local_time.strftime("%Y%m%d") + "-day_idx.txt")
-        index_source = f"/tmp/sdcard/video/{day}/day_idx.txt"
+        index_source = f"{sdcard}/video/{day}/day_idx.txt"
         try:
             raw = await self._download_remote_file(index_source, index_path)
         except (OSError, RuntimeError, TimeoutError, asyncio.TimeoutError):
@@ -878,7 +885,7 @@ class MeoofRuntimeClient:
         start, duration = min(entries, key=lambda item: abs(item[0] - target))
         if abs(start - target) > 15 * 60:
             raise RuntimeError("matching recording was not found")
-        folder = f"/tmp/sdcard/video/{day}/{start}_{duration:04d}"
+        folder = f"{sdcard}/video/{day}/{start}_{duration:04d}"
         cover_path = cache / f"{record.get('id')}-{start}.jpg"
         cover = await self._download_remote_file(folder + "/cover.jpg", cover_path)
         return cover, {"start": start, "duration": duration,
