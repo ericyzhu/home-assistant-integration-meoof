@@ -224,8 +224,8 @@ class MeoofLatestEatingCard extends HTMLElement {
     const pet = latest?.attributes?.pet || '暂无记录';
     const rawTime = latest?.attributes?.time || latest?.attributes?.event_time;
     const time = rawTime ? new Date(rawTime).toLocaleString('zh-CN',{hour12:false}) : '';
-    this.innerHTML = `<ha-card><style>
-      ha-card{overflow:hidden}.photo{position:relative;aspect-ratio:16/10;background:var(--secondary-background-color)}.photo img{width:100%;height:100%;object-fit:cover;display:block}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
+    this.innerHTML = `<ha-card class="meoof-latest-eating-card"><style>
+      .meoof-latest-eating-card{overflow:hidden;padding:0}.photo{position:relative;aspect-ratio:16/10;background:var(--secondary-background-color)}.photo img{width:100%;height:100%;object-fit:cover;display:block}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
       .caption{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.pet{font-size:17px;font-weight:650}.time{font-size:12px;color:var(--secondary-text-color)}
     </style><div class="photo">${picture ? `<img src="${this.esc(picture)}">` : '<div class="empty">暂无进食截图</div>'}</div><div class="caption"><div class="pet">${this.esc(pet)}</div><div class="time">${this.esc(time)}</div></div></ha-card>`;
   }
@@ -288,7 +288,7 @@ class MeoofSmartFeedCard extends HTMLElement {
       <span>${index===0?'下一次':'计划'}</span></div>`).join('') || '<div class="empty">今天没有待执行的出粮计划</div>';
     const snapshot = latest.snapshot ? `<img src="${this.esc(latest.snapshot)}">` : '';
     const detail = latest.checked_at ? `<div class="latest">${snapshot}<div><div class="level ${latest.food_level || ''}">${this.levelText(latest.food_level)}</div><b>${this.statusText(latest.status)}</b><small>${new Date(latest.checked_at).toLocaleString('zh-CN',{hour12:false})}${latest.confidence != null ? ` · 置信度 ${Math.round(latest.confidence*100)}%` : ''}</small><p>${this.esc(latest.reason || latest.error || '')}</p></div></div>` : '<div class="empty latest-empty">还没有执行过余粮检查</div>';
-    const testButton = testEntity ? `<button class="test" ${this._testing?'disabled':''}>${this._testing?'正在拍照识别…':'立即安全检测（不出粮）'}</button>` : '';
+    const testButton = testEntity ? `<button class="test" ${this._testing?'disabled':''}>${this._testing?'正在拍照识别':'立即安全检测'}</button>` : '';
     this.innerHTML = `<ha-card><style>
       ha-card{padding:18px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:14px}.title{font-size:20px;font-weight:650}.state{font-size:12px;padding:5px 10px;border-radius:999px;background:var(--secondary-background-color)}.state.on{color:var(--success-color);background:color-mix(in srgb,var(--success-color) 12%,transparent)}
       .plan-row{display:grid;grid-template-columns:18px 1fr auto;align-items:center;padding:10px 8px;border-radius:12px}.plan-row.next{background:var(--secondary-background-color)}.dot{width:9px;height:9px;border-radius:50%;background:var(--divider-color)}.next .dot{background:var(--primary-color);box-shadow:0 0 0 4px color-mix(in srgb,var(--primary-color) 15%,transparent)}.plan-row b{display:block;font-size:16px}.plan-row small,.latest small{display:block;color:var(--secondary-text-color);margin-top:2px}.plan-row span{font-size:11px;color:var(--secondary-text-color)}
