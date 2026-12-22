@@ -6,11 +6,11 @@ import secrets
 from datetime import datetime, timedelta
 
 
-class CatProfiles:
-    """Local cat profiles, reference images and eating-event archive."""
+class PetProfiles:
+    """Local pet profiles, reference images and eating-event archive."""
 
     def __init__(self, hass):
-        self.root = pathlib.Path(hass.config.path(".meoof-cats"))
+        self.root = pathlib.Path(hass.config.path(".meoof-pets"))
         self.path = self.root / "data.json"
         self.data = {"profiles": {}, "events": []}
         self._profile_avatars_cache = {}
@@ -39,7 +39,7 @@ class CatProfiles:
     def add_profile_sample(self, name, jpeg):
         name = name.strip()
         if not name:
-            raise ValueError("猫咪名称不能为空")
+            raise ValueError("宠物名称不能为空")
         folder = self.root / "profiles" / name
         folder.mkdir(parents=True, mode=0o700, exist_ok=True)
         samples = sorted(folder.glob("*.jpg"))
@@ -89,7 +89,7 @@ class CatProfiles:
             return None, None
         return samples[index].read_bytes(), samples[index].name
 
-    def record_event(self, jpeg, name="未知猫咪", confidence=0.0, detail="",
+    def record_event(self, jpeg, name="未知宠物", confidence=0.0, detail="",
                      *, event_id=None, event_time=None, recording=None):
         if event_id is not None:
             existing = next((item for item in self.data["events"]
@@ -101,7 +101,7 @@ class CatProfiles:
         snapshots.mkdir(parents=True, mode=0o700, exist_ok=True)
         filename = now.strftime("%Y%m%d-%H%M%S-%f.jpg")
         (snapshots / filename).write_bytes(jpeg)
-        event = {"time": now.isoformat(), "cat": name,
+        event = {"time": now.isoformat(), "pet": name,
                  "confidence": round(float(confidence), 3), "snapshot": filename,
                  "location": "喂食器进食区", "detail": detail}
         if event_id is not None:
@@ -130,21 +130,21 @@ class CatProfiles:
              and not e.get("excluded")),
             key=lambda item: datetime.fromisoformat(item["time"]),
         )
-        cats = {}
+        pets = {}
         durations = {}
         counted_clips = set()
         for event in events:
-            cat = event["cat"]
-            cats[cat] = cats.get(cat, 0) + 1
+            pet = event["pet"]
+            pets[pet] = pets.get(pet, 0) + 1
             recording = event.get("recording") or {}
             duration = int(recording.get("duration", 0) or 0)
             clip_id = recording.get("source") or recording.get("start")
-            clip_key = (cat, str(clip_id))
+            clip_key = (pet, str(clip_id))
             if duration and clip_id is not None and clip_key not in counted_clips:
                 counted_clips.add(clip_key)
-                durations[cat] = durations.get(cat, 0) + duration
-        return {"count": len(events), "by_cat": cats,
-                "duration_by_cat": durations, "events": events[-50:]}
+                durations[pet] = durations.get(pet, 0) + duration
+        return {"count": len(events), "by_pet": pets,
+                "duration_by_pet": durations, "events": events[-50:]}
 
     def snapshot_url(self, filename):
         token = hmac.new(self.data["snapshot_secret"].encode(), filename.encode(),
@@ -175,7 +175,7 @@ class CatProfiles:
             if event.get("excluded"):
                 continue
             item = {key: event.get(key) for key in
-                    ("time", "cat", "snapshot", "event_id", "reviewed", "detail")}
+                    ("time", "pet", "snapshot", "event_id", "reviewed", "detail")}
             recording = event.get("recording") or {}
             item["clip_duration"] = int(recording.get("duration", 0) or 0)
             if item.get("snapshot"):
@@ -191,7 +191,7 @@ class CatProfiles:
         return {"events": events, "profiles": profiles}
 
     def profile_avatars(self):
-        """Return a signed newest profile image URL for each cat."""
+        """Return a signed newest profile image URL for each pet."""
         return dict(self._profile_avatars_cache)
 
     def _refresh_profile_avatar_cache(self):
@@ -222,8 +222,8 @@ class CatProfiles:
         event = next((item for item in self.data.get("events", [])
                       if item.get("snapshot") == snapshot), None)
         if not event or not name.strip():
-            raise ValueError("record or cat not found")
-        event["cat"] = name.strip()
+            raise ValueError("record or pet not found")
+        event["pet"] = name.strip()
         event["reviewed"] = True
         event["detail"] = "人工复核并修正分类"
         if learn:
@@ -269,7 +269,7 @@ class CatProfiles:
     def pending_events(self):
         """Events that still need a human classification."""
         return [event for event in self.data.get("events", [])
-                if event.get("cat") == "未知猫咪" and not event.get("reviewed")]
+                if event.get("pet") == "未知宠物" and not event.get("reviewed")]
 
     def latest_pending_image(self):
         pending = self.pending_events()
@@ -284,13 +284,13 @@ class CatProfiles:
         """Classify newest unknown event and learn its snapshot as a sample."""
         name = name.strip()
         if not name:
-            raise ValueError("猫咪名称不能为空")
+            raise ValueError("宠物名称不能为空")
         pending = self.pending_events()
         if not pending:
             raise ValueError("没有待分类的进食记录")
         event = pending[-1]
         image = (self.root / "snapshots" / event["snapshot"]).read_bytes()
-        event["cat"] = name
+        event["pet"] = name
         event["confidence"] = 1.0
         event["reviewed"] = True
         event["detail"] = "人工复核；已加入识别参考图库"
@@ -299,15 +299,15 @@ class CatProfiles:
         return event
 
     def skip_latest_pending(self):
-        """Mark the newest review item as a non-cat/invalid capture."""
+        """Mark the newest review item as a non-pet/invalid capture."""
         pending = self.pending_events()
         if not pending:
             raise ValueError("没有待分类的进食记录")
         event = pending[-1]
         event["reviewed"] = True
         event["excluded"] = True
-        event["cat"] = "非猫画面"
-        event["detail"] = "人工复核：不是猫；已从进食统计中排除"
+        event["pet"] = "非宠物画面"
+        event["detail"] = "人工复核：不是宠物；已从进食统计中排除"
         self.save()
         return event
 
@@ -357,18 +357,18 @@ class CatProfiles:
             start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
         events = [event for event in self.data.get("litter_events", [])
                   if datetime.fromisoformat(event["time"]) >= start]
-        by_cat = {}
+        by_pet = {}
         for event in events:
-            by_cat[event["cat"]] = by_cat.get(event["cat"], 0) + 1
-        return {"count": len(events), "by_cat": by_cat, "events": events[-100:]}
+            by_pet[event["pet"]] = by_pet.get(event["pet"], 0) + 1
+        return {"count": len(events), "by_pet": by_pet, "events": events[-100:]}
 
-    def latest_litter_by_cat(self):
-        """Return durable latest litter event per cat, independent of day reset."""
+    def latest_litter_by_pet(self):
+        """Return durable latest litter event per pet, independent of day reset."""
         result = {}
         for event in self.data.get("litter_events", []):
-            cat = event.get("cat")
-            if cat and cat != "未知猫咪":
-                result[cat] = event
+            pet = event.get("pet")
+            if pet and pet != "未知宠物":
+                result[pet] = event
         return result
 
     @property

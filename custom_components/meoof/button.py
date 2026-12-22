@@ -12,13 +12,13 @@ async def async_setup_entry(hass, entry, async_add_entities):
                         MeoofSmartFeedTestButton(coordinator, entry),
                         MeoofClassifyPendingButton(coordinator, entry),
                         MeoofSkipPendingButton(coordinator, entry),
-                        MeoofCatProfileButton(coordinator, entry, False),
-                        MeoofCatProfileButton(coordinator, entry, True)])
+                        MeoofPetProfileButton(coordinator, entry, False),
+                        MeoofPetProfileButton(coordinator, entry, True)])
 
 
 class MeoofSmartFeedTestButton(MeoofEntity, ButtonEntity):
     _attr_name = "测试余粮识别（不修改计划）"
-    _attr_icon = "mdi:camera-check-outline"
+    _attr_icon = "mdi:eye-check-outline"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -42,8 +42,8 @@ class MeoofClassifyPendingButton(MeoofEntity, ButtonEntity):
         self._attr_unique_id = entry.entry_id + "-classify-pending"
 
     async def async_press(self):
-        if not self.coordinator.client.cat_name.strip():
-            raise HomeAssistantError("请先填写猫咪档案名称")
+        if not self.coordinator.client.pet_name.strip():
+            raise HomeAssistantError("请先填写宠物档案名称")
         try:
             await self.coordinator.client.classify_latest_pending()
             await self.coordinator.async_request_refresh()
@@ -53,7 +53,7 @@ class MeoofClassifyPendingButton(MeoofEntity, ButtonEntity):
 
 class MeoofSkipPendingButton(MeoofEntity, ButtonEntity):
     _attr_name = "跳过最新待分类记录"
-    _attr_icon = "mdi:cat-off"
+    _attr_icon = "mdi:paw-off"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -100,23 +100,23 @@ class MeoofPlaybackButton(MeoofEntity, ButtonEntity):
             raise HomeAssistantError(f"下载觅食回放失败: {exc}") from exc
 
 
-class MeoofCatProfileButton(MeoofEntity, ButtonEntity):
-    _attr_icon = "mdi:cat"
+class MeoofPetProfileButton(MeoofEntity, ButtonEntity):
+    _attr_icon = "mdi:paw"
 
     def __init__(self, coordinator, entry, delete):
         super().__init__(coordinator, entry)
         self._delete = delete
-        self._attr_name = "删除猫咪档案" if delete else "采集猫咪档案样本"
-        self._attr_unique_id = entry.entry_id + ("-delete-cat" if delete else "-add-cat")
+        self._attr_name = "删除宠物档案" if delete else "采集宠物档案样本"
+        self._attr_unique_id = entry.entry_id + ("-delete-pet" if delete else "-add-pet")
 
     async def async_press(self):
-        if not self.coordinator.client.cat_name.strip():
-            raise HomeAssistantError("请先填写猫咪档案名称")
+        if not self.coordinator.client.pet_name.strip():
+            raise HomeAssistantError("请先填写宠物档案名称")
         try:
             if self._delete:
-                await self.coordinator.client.delete_cat_profile()
+                await self.coordinator.client.delete_pet_profile()
             else:
-                await self.coordinator.client.add_cat_profile()
+                await self.coordinator.client.add_pet_profile()
             await self.coordinator.async_request_refresh()
         except Exception as exc:
-            raise HomeAssistantError(f"猫咪档案操作失败: {exc}") from exc
+            raise HomeAssistantError(f"宠物档案操作失败: {exc}") from exc

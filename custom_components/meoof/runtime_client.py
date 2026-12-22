@@ -16,7 +16,7 @@ from datetime import datetime, timedelta
 from http import HTTPMethod
 
 from . import cloud_auth
-from .cat_profiles import CatProfiles
+from .pet_profiles import PetProfiles
 from .feed_plan import parse_feed_plan_response
 
 _LOGGER = logging.getLogger(__name__)
@@ -81,8 +81,8 @@ class MeoofRuntimeClient:
         self._recording_jobs = {}
         self._recording_state = {}
         self._recording_lock = asyncio.Lock()
-        self.cat_profiles = CatProfiles(hass)
-        self.cat_name = ""
+        self.pet_profiles = PetProfiles(hass)
+        self.pet_name = ""
         self._event_process = None
         self._event_task = None
         self._event_callback = None
@@ -259,17 +259,17 @@ class MeoofRuntimeClient:
             "records": list(self._smart_feed_state.get("records", []))[-50:],
             "latest": (self._smart_feed_state.get("records", []) or [None])[-1],
         }
-        result["cats"] = {
-            "profiles": self.cat_profiles.profiles,
-            "latest": self.cat_profiles.latest_valid_event(),
-            "pending_review": self.cat_profiles.pending_events(),
-            "day": self.cat_profiles.summary("day"),
-            "week": self.cat_profiles.summary("week"),
-            "month": self.cat_profiles.summary("month"),
-            "litter_day": self.cat_profiles.litter_summary("day"),
-            "litter_week": self.cat_profiles.litter_summary("week"),
-            "litter_month": self.cat_profiles.litter_summary("month"),
-            "litter_latest_by_cat": self.cat_profiles.latest_litter_by_cat(),
+        result["pets"] = {
+            "profiles": self.pet_profiles.profiles,
+            "latest": self.pet_profiles.latest_valid_event(),
+            "pending_review": self.pet_profiles.pending_events(),
+            "day": self.pet_profiles.summary("day"),
+            "week": self.pet_profiles.summary("week"),
+            "month": self.pet_profiles.summary("month"),
+            "litter_day": self.pet_profiles.litter_summary("day"),
+            "litter_week": self.pet_profiles.litter_summary("week"),
+            "litter_month": self.pet_profiles.litter_summary("month"),
+            "litter_latest_by_pet": self.pet_profiles.latest_litter_by_pet(),
         }
         return result
 
@@ -305,7 +305,7 @@ class MeoofRuntimeClient:
                         continue
                     seen.add(record_key)
                     weight_g = int(getattr(content, "pet_weight", 0) or 0)
-                    cat = (getattr(record, "pet_name", None)
+                    pet = (getattr(record, "pet_name", None)
                            or pets.get(getattr(record, "pet_id", None)))
                     inferred = bool(getattr(record, "weight_inferred", False))
                     # Weight-only identity thresholds are household-specific and
@@ -319,12 +319,12 @@ class MeoofRuntimeClient:
                     records.append({
                         "event_id": str(event_id), "timestamp": timestamp,
                         "time": datetime.fromtimestamp(timestamp).astimezone().isoformat(),
-                        "cat": cat or "未知猫咪", "duration": duration,
+                        "pet": pet or "未知宠物", "duration": duration,
                         "weight": round(weight_g / 1000, 2) if weight_g else None,
                         "inferred": inferred,
                     })
         if records:
-            await asyncio.to_thread(self.cat_profiles.merge_litter_events, records)
+            await asyncio.to_thread(self.pet_profiles.merge_litter_events, records)
 
     async def _petkit_litter_backfill(self, client, litter):
         """Fetch missed T3/T4 days because pypetkitapi normally requests today only."""
@@ -389,7 +389,7 @@ class MeoofRuntimeClient:
                 if isinstance(avatar, BaseException):
                     raise avatar
                 await asyncio.to_thread(
-                    self.cat_profiles.import_external_profile, name, avatar, url)
+                    self.pet_profiles.import_external_profile, name, avatar, url)
             except (OSError, RuntimeError, TimeoutError, ValueError) as exc:
                 _LOGGER.warning("Unable to sync Petkit profile %s: %s",
                                 name, type(exc).__name__)
@@ -441,7 +441,7 @@ class MeoofRuntimeClient:
                             _LOGGER.warning("Unable to migrate a legacy smart-feed snapshot")
                     if not destination.is_file():
                         continue
-                    signed_url = self.cat_profiles.smart_feed_snapshot_url(filename)
+                    signed_url = self.pet_profiles.smart_feed_snapshot_url(filename)
                     if (record.get("snapshot_file") != filename or
                             record.get("snapshot") != signed_url):
                         record["snapshot_file"] = filename
@@ -465,9 +465,9 @@ class MeoofRuntimeClient:
         if not options.get("recognition_url") or not options.get("recognition_api_key"):
             raise RuntimeError("vision API is not configured")
         prompt = options.get("smart_feed_prompt") or (
-            "判断自动喂食器碗中剩余猫粮的量。只输出 JSON，字段为 "
+            "判断自动喂食器碗中剩余宠物粮的量。只输出 JSON，字段为 "
             "food_level、confidence、reason。food_level 只能是 empty、some、many；"
-            "只有碗中已有较多猫粮、继续出粮明显没有必要时才选择 many。")
+            "只有碗中已有较多宠物粮、继续出粮明显没有必要时才选择 many。")
         content = [
             {"type": "text", "text": prompt},
             {"type": "image_url", "image_url": {"url":
@@ -704,7 +704,7 @@ class MeoofRuntimeClient:
             snapshot = self._smart_feed_snapshot_dir / f"{key}.jpg"
             await asyncio.to_thread(snapshot.write_bytes, frame)
             record["snapshot_file"] = snapshot.name
-            record["snapshot"] = self.cat_profiles.smart_feed_snapshot_url(snapshot.name)
+            record["snapshot"] = self.pet_profiles.smart_feed_snapshot_url(snapshot.name)
             record.update(food_level=level, confidence=confidence, reason=reason)
             threshold = max(0.5, min(1.0, float(
                 self.entry.options.get("smart_feed_confidence", 0.8))))
@@ -766,7 +766,7 @@ class MeoofRuntimeClient:
             snapshot = self._smart_feed_snapshot_dir / f"{key}.jpg"
             await asyncio.to_thread(snapshot.write_bytes, frame)
             record["snapshot_file"] = snapshot.name
-            record["snapshot"] = self.cat_profiles.smart_feed_snapshot_url(snapshot.name)
+            record["snapshot"] = self.pet_profiles.smart_feed_snapshot_url(snapshot.name)
             record.update(status="test_only", food_level=level,
                           confidence=confidence, reason=reason, stage="complete")
         except Exception as exc:
@@ -795,7 +795,7 @@ class MeoofRuntimeClient:
 
     def _observe_foraging_history(self, history):
         records = history.get("records", [])
-        recorded = self.cat_profiles.recorded_event_ids
+        recorded = self.pet_profiles.recorded_event_ids
         for record in records:
             if str(record.get("id")) not in recorded:
                 self._schedule_eat_event(record)
@@ -836,7 +836,7 @@ class MeoofRuntimeClient:
                       if local_time.utcoffset() else 0))
         target = timestamp + offset
         day = local_time.strftime("%Y/%m/%d")
-        cache = self.cat_profiles.root / "recording-cache"
+        cache = self.pet_profiles.root / "recording-cache"
         index_path = cache / (local_time.strftime("%Y%m%d") + "-day_idx.txt")
         index_source = f"/tmp/sdcard/video/{day}/day_idx.txt"
         try:
@@ -872,12 +872,12 @@ class MeoofRuntimeClient:
                     try:
                         identity = await asyncio.to_thread(self._recognize_external, cover)
                     except Exception as exc:
-                        identity = ("未知猫咪", 0.0,
+                        identity = ("未知宠物", 0.0,
                                     f"识别接口失败: {type(exc).__name__}")
                     event_time = datetime.fromtimestamp(
                         int(record.get("evt", 0))).astimezone()
                     await asyncio.to_thread(
-                        self.cat_profiles.record_event, cover, *identity,
+                        self.pet_profiles.record_event, cover, *identity,
                         event_id=event_id, event_time=event_time,
                         recording=recording)
                     if self._event_callback:
@@ -904,54 +904,54 @@ class MeoofRuntimeClient:
         self._recording_state[event_id] = state
         return state
 
-    async def add_cat_profile(self):
+    async def add_pet_profile(self):
         frame = await self.camera_image()
         if not frame:
             raise RuntimeError("未能获取监控画面")
-        await asyncio.to_thread(self.cat_profiles.add_profile_sample, self.cat_name, frame)
+        await asyncio.to_thread(self.pet_profiles.add_profile_sample, self.pet_name, frame)
 
-    async def delete_cat_profile(self):
-        await asyncio.to_thread(self.cat_profiles.delete_profile, self.cat_name)
+    async def delete_pet_profile(self):
+        await asyncio.to_thread(self.pet_profiles.delete_profile, self.pet_name)
 
     async def classify_latest_pending(self):
         event = await asyncio.to_thread(
-            self.cat_profiles.classify_latest_pending, self.cat_name)
+            self.pet_profiles.classify_latest_pending, self.pet_name)
         if self._event_callback:
             await self._event_callback()
         return event
 
     async def skip_latest_pending(self):
-        event = await asyncio.to_thread(self.cat_profiles.skip_latest_pending)
+        event = await asyncio.to_thread(self.pet_profiles.skip_latest_pending)
         if self._event_callback:
             await self._event_callback()
         return event
 
     async def pending_review_image(self):
-        return await asyncio.to_thread(self.cat_profiles.latest_pending_image)
+        return await asyncio.to_thread(self.pet_profiles.latest_pending_image)
 
     async def latest_eating_image(self):
-        return await asyncio.to_thread(self.cat_profiles.latest_valid_image)
+        return await asyncio.to_thread(self.pet_profiles.latest_valid_image)
 
     async def profile_sample_image(self, index):
         image, _ = await asyncio.to_thread(
-            self.cat_profiles.profile_sample, self.cat_name, index)
+            self.pet_profiles.profile_sample, self.pet_name, index)
         return image
 
     async def profile_sample_info(self, index):
         _, filename = await asyncio.to_thread(
-            self.cat_profiles.profile_sample, self.cat_name, index)
+            self.pet_profiles.profile_sample, self.pet_name, index)
         return filename
 
     def _recognize_external(self, jpeg):
         options = self._recognition_options()
 
         if not options.get("recognition_enabled"):
-            return "未知猫咪", 0.0, "外部识别未启用"
+            return "未知宠物", 0.0, "外部识别未启用"
         content = [{"type": "text", "text": options.get("recognition_prompt") or
-                    "根据参考照片识别当前进食的是哪只猫。只输出JSON：cat, confidence, detail。无法确定时cat写未知猫咪。"}]
-        for name, image in self.cat_profiles.reference_images():
+                    "根据参考照片识别当前进食的是哪只宠物。只输出JSON：pet, confidence, detail。无法确定时 pet 写未知宠物。"}]
+        for name, image in self.pet_profiles.reference_images():
             content.extend([
-                {"type": "text", "text": f"参考猫咪：{name}"},
+                {"type": "text", "text": f"参考宠物：{name}"},
                 {"type": "image_url", "image_url": {"url": "data:image/jpeg;base64," + base64.b64encode(image).decode()}},
             ])
         content.extend([
@@ -972,9 +972,9 @@ class MeoofRuntimeClient:
             result = json.loads(response.read())
         text = result["choices"][0]["message"]["content"]
         parsed = json.loads(text.strip().removeprefix("```json").removesuffix("```").strip())
-        name = parsed.get("cat", "未知猫咪")
-        if name not in self.cat_profiles.profiles:
-            name = "未知猫咪"
+        name = parsed.get("pet", "未知宠物")
+        if name not in self.pet_profiles.profiles:
+            name = "未知宠物"
         return name, float(parsed.get("confidence", 0)), str(parsed.get("detail", ""))
 
     def _recognition_options(self):
@@ -1044,8 +1044,8 @@ class MeoofRuntimeClient:
                 try:
                     identity = await asyncio.to_thread(self._recognize_external, frame)
                 except Exception as exc:
-                    identity = ("未知猫咪", 0.0, f"识别接口失败: {type(exc).__name__}")
-                await asyncio.to_thread(self.cat_profiles.record_event, frame, *identity)
+                    identity = ("未知宠物", 0.0, f"识别接口失败: {type(exc).__name__}")
+                await asyncio.to_thread(self.pet_profiles.record_event, frame, *identity)
                 if self._event_callback:
                     await self._event_callback()
         except (OSError, RuntimeError, TimeoutError, ValueError, asyncio.TimeoutError):

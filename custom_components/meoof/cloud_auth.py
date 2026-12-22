@@ -128,5 +128,5 @@ def feed_history(login, days=30, page_size=50):
 
 
 def foraging_history(login, days=30, page_size=50):
-    """Return the app's separate cat-approach/foraging event history."""
+    """Return the app's separate pet-approach/foraging event history."""
     return _paged_history(login, "dayclose", days, page_size)

@@ -68,17 +68,17 @@ class MeoofOptionsFlow(LoginFlowMixin, config_entries.OptionsFlow):
 
     async def async_step_init(self, user_input=None):
         return self.async_show_menu(step_id="init", menu_options=[
-            "cat_profile", "delete_cat_profile", "recognition", "smart_feed", "reauth"])
+            "pet_profile", "delete_pet_profile", "recognition", "smart_feed", "reauth"])
 
     def _profile_manager(self):
         from .const import DOMAIN
-        return self.hass.data[DOMAIN][self.entry.entry_id].client.cat_profiles
+        return self.hass.data[DOMAIN][self.entry.entry_id].client.pet_profiles
 
     def _current_options(self):
         entry = self.hass.config_entries.async_get_entry(self.entry.entry_id)
         return dict(entry.options if entry else self.entry.options)
 
-    def _process_cat_upload(self, upload_id):
+    def _process_pet_upload(self, upload_id):
         with process_uploaded_file(self.hass, upload_id) as path:
             with Image.open(path) as image:
                 image.thumbnail((1600, 1600))
@@ -88,12 +88,12 @@ class MeoofOptionsFlow(LoginFlowMixin, config_entries.OptionsFlow):
                 image.save(output, format="JPEG", quality=90)
                 return output.getvalue()
 
-    async def async_step_cat_profile(self, user_input=None):
+    async def async_step_pet_profile(self, user_input=None):
         errors = {}
         if user_input is not None:
             try:
                 jpeg = await self.hass.async_add_executor_job(
-                    self._process_cat_upload, user_input["image"])
+                    self._process_pet_upload, user_input["image"])
                 await self.hass.async_add_executor_job(
                     self._profile_manager().add_profile_sample,
                     user_input["name"], jpeg)
@@ -102,13 +102,13 @@ class MeoofOptionsFlow(LoginFlowMixin, config_entries.OptionsFlow):
                 return self.async_create_entry(title="", data=self._current_options())
             except Exception:
                 errors["base"] = "invalid_image"
-        return self.async_show_form(step_id="cat_profile", data_schema=vol.Schema({
+        return self.async_show_form(step_id="pet_profile", data_schema=vol.Schema({
             vol.Required("name"): str,
             vol.Required("image"): selector.FileSelector(
                 selector.FileSelectorConfig(accept="image/jpeg,image/png,image/webp")),
         }), errors=errors)
 
-    async def async_step_delete_cat_profile(self, user_input=None):
+    async def async_step_delete_pet_profile(self, user_input=None):
         profiles = self._profile_manager().data.get("profiles", {})
         if user_input is not None:
             await self.hass.async_add_executor_job(
@@ -117,8 +117,8 @@ class MeoofOptionsFlow(LoginFlowMixin, config_entries.OptionsFlow):
             await coordinator.async_request_refresh()
             return self.async_create_entry(title="", data=self._current_options())
         if not profiles:
-            return self.async_abort(reason="no_cat_profiles")
-        return self.async_show_form(step_id="delete_cat_profile", data_schema=vol.Schema({
+            return self.async_abort(reason="no_pet_profiles")
+        return self.async_show_form(step_id="delete_pet_profile", data_schema=vol.Schema({
             vol.Required("name"): vol.In(sorted(profiles)),
         }))
 

@@ -14,7 +14,7 @@ class MeoofEventManager extends HTMLElement {
   esc(value) { return String(value ?? "").replace(/[&<>\"]/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c])); }
   async refresh(silent = false) {
     this._refreshing = true;
-    if (!silent) this.innerHTML = `<ha-card><div class="loading">正在读取猫咪图库与进食记录…</div></ha-card>`;
+    if (!silent) this.innerHTML = `<ha-card><div class="loading">正在读取宠物图库与进食记录…</div></ha-card>`;
     try { this.data = await this._hass.callApi("GET", "meoof/manage"); this._lastRefresh = Date.now(); this.render(); }
     catch (err) { this.innerHTML = `<ha-card><div class="error">加载失败：${this.esc(err.message || err)}</div></ha-card>`; }
     finally { this._refreshing = false; }
@@ -25,8 +25,8 @@ class MeoofEventManager extends HTMLElement {
     catch (err) { alert(`操作失败：${err.message || err}`); }
   }
   render() {
-    const cats = Object.keys(this.data.profiles || {});
-    const options = cats.map(x => `<option value="${this.esc(x)}">${this.esc(x)}</option>`).join("");
+    const pets = Object.keys(this.data.profiles || {});
+    const options = pets.map(x => `<option value="${this.esc(x)}">${this.esc(x)}</option>`).join("");
     const allEvents = this.data.events || [];
     const now = new Date(), todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const weekStart = new Date(todayStart); weekStart.setDate(todayStart.getDate() - ((todayStart.getDay() + 6) % 7));
@@ -38,16 +38,16 @@ class MeoofEventManager extends HTMLElement {
     const events = this.visibleEvents.map((e, i) => `<div class="event">
       <img src="${this.esc(e.image_url)}" loading="lazy">
       <div class="event-main"><div><b>${this.esc(new Date(e.time).toLocaleString())}</b></div>
-      <div class="current">当前分类：<b>${this.esc(e.cat)}</b></div>
+      <div class="current">当前分类：<b>${this.esc(e.pet)}</b></div>
       <div class="duration">录像覆盖：<b>${e.clip_duration ? `${Math.floor(e.clip_duration/60)}分${e.clip_duration%60}秒` : "暂无"}</b></div>
-      <div class="controls"><select data-event-cat="${i}">${options}</select>
+      <div class="controls"><select data-event-pet="${i}">${options}</select>
       <label><input type="checkbox" data-learn="${i}"> 加入识别图库</label></div>
       <div class="buttons"><button data-fix="${i}">修正分类</button><button class="danger" data-del-event="${i}">删除记录</button></div></div>
     </div>`).join("") || `<div class="empty">暂无进食记录</div>`;
-    const galleries = cats.map(cat => `<section><h3>${this.esc(cat)} · ${(this.data.profiles[cat] || []).length} 张</h3>
-      <div class="gallery">${(this.data.profiles[cat] || []).map(sample => `<div class="sample">
+    const galleries = pets.map(pet => `<section><h3>${this.esc(pet)} · ${(this.data.profiles[pet] || []).length} 张</h3>
+      <div class="gallery">${(this.data.profiles[pet] || []).map(sample => `<div class="sample">
         <img src="${this.esc(sample.image_url)}" loading="lazy">
-        <button class="danger" data-del-sample="${this.esc(cat)}|${this.esc(sample.filename)}">删除</button>
+        <button class="danger" data-del-sample="${this.esc(pet)}|${this.esc(sample.filename)}">删除</button>
       </div>`).join("")}</div></section>`).join("");
     this.innerHTML = `<ha-card><style>
       ha-card{padding:16px}.tabs{display:flex;gap:8px;margin-bottom:14px}.tabs button.active{background:var(--primary-color);color:white}
@@ -58,15 +58,15 @@ class MeoofEventManager extends HTMLElement {
       .upload{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0 20px}.hidden{display:none}.loading,.error,.empty{padding:20px}.error{color:var(--error-color)}
       @media(max-width:600px){.event{grid-template-columns:105px 1fr}.event img{width:105px;height:80px}}
     </style>
-    <div class="tabs"><button data-tab="events" class="active">进食记录纠错</button><button data-tab="profiles">猫咪图库</button></div>
+    <div class="tabs"><button data-tab="events" class="active">进食记录纠错</button><button data-tab="profiles">宠物图库</button></div>
     <div data-pane="events"><div class="periods">${periodBar}<button class="refresh" data-refresh>刷新</button></div>${events}</div>
-    <div data-pane="profiles" class="hidden"><h2>上传档案图片</h2><div class="upload"><input data-new-cat placeholder="猫咪名称"><input data-upload type="file" accept="image/jpeg,image/png,image/webp"><button data-upload-btn>上传</button></div>${galleries}</div>
+    <div data-pane="profiles" class="hidden"><h2>上传档案图片</h2><div class="upload"><input data-new-pet placeholder="宠物名称"><input data-upload type="file" accept="image/jpeg,image/png,image/webp"><button data-upload-btn>上传</button></div>${galleries}</div>
     </ha-card>`;
     this.bind();
   }
   bind() {
-    this.querySelectorAll("[data-event-cat]").forEach(select => {
-      select.value = this.data.events[Number(select.dataset.eventCat)].cat;
+    this.querySelectorAll("[data-event-pet]").forEach(select => {
+      select.value = this.data.events[Number(select.dataset.eventPet)].pet;
     });
     this.querySelectorAll("[data-tab]").forEach(btn => btn.onclick = () => {
       this.querySelectorAll("[data-tab]").forEach(x => x.classList.toggle("active", x === btn));
@@ -76,31 +76,31 @@ class MeoofEventManager extends HTMLElement {
     this.querySelector("[data-refresh]").onclick = () => this.refresh();
     this.querySelectorAll("[data-fix]").forEach(btn => btn.onclick = () => {
       const i = Number(btn.dataset.fix), event = this.visibleEvents[i];
-      const cat = this.querySelector(`[data-event-cat="${i}"]`).value;
+      const pet = this.querySelector(`[data-event-pet="${i}"]`).value;
       const learn = this.querySelector(`[data-learn="${i}"]`).checked;
-      this.action({action:"reclassify", snapshot:event.snapshot, cat, learn}, `把这条记录从“${event.cat}”改为“${cat}”吗？`);
+      this.action({action:"reclassify", snapshot:event.snapshot, pet, learn}, `把这条记录从“${event.pet}”改为“${pet}”吗？`);
     });
     this.querySelectorAll("[data-del-event]").forEach(btn => btn.onclick = () => {
       const event = this.visibleEvents[Number(btn.dataset.delEvent)];
       this.action({action:"delete_event", snapshot:event.snapshot}, "确定删除这条进食记录及其截图吗？此操作无法撤销。");
     });
     this.querySelectorAll("[data-del-sample]").forEach(btn => btn.onclick = () => {
-      const [cat, filename] = btn.dataset.delSample.split("|");
-      this.action({action:"delete_sample", cat, filename}, `确定从“${cat}”图库删除这张样本吗？`);
+      const [pet, filename] = btn.dataset.delSample.split("|");
+      this.action({action:"delete_sample", pet, filename}, `确定从“${pet}”图库删除这张样本吗？`);
     });
     this.querySelector("[data-upload-btn]").onclick = async () => {
-      const cat = this.querySelector("[data-new-cat]").value.trim(), file = this.querySelector("[data-upload]").files[0];
-      if (!cat || !file) return alert("请填写猫咪名称并选择图片");
+      const pet = this.querySelector("[data-new-pet]").value.trim(), file = this.querySelector("[data-upload]").files[0];
+      if (!pet || !file) return alert("请填写宠物名称并选择图片");
       const image = await new Promise((resolve, reject) => { const r = new FileReader(); r.onload=()=>resolve(r.result); r.onerror=reject; r.readAsDataURL(file); });
-      await this.action({action:"upload_sample", cat, image});
+      await this.action({action:"upload_sample", pet, image});
     };
   }
 }
 customElements.define("meoof-event-manager", MeoofEventManager);
 window.customCards = window.customCards || [];
-window.customCards.push({type:"meoof-event-manager", name:"觅凹进食与猫咪图库管理"});
+window.customCards.push({type:"meoof-event-manager", name:"觅凹进食与宠物图库管理"});
 
-class MeoofCatSummary extends HTMLElement {
+class MeoofPetSummary extends HTMLElement {
   setConfig(config) {
     this.config = config || {};
     if (!['eating', 'litter'].includes(this.config.mode)) throw new Error('mode must be eating or litter');
@@ -117,23 +117,23 @@ class MeoofCatSummary extends HTMLElement {
     const isEating = this.config.mode === 'eating';
     const source = meoofEntityByRole(this._hass, isEating ? 'eating_day' : 'litter_history', this.config.entity);
     const attrs = source?.attributes || {};
-    const profiles = meoofEntityByRole(this._hass, 'cat_profiles', this.config.profiles_entity);
+    const profiles = meoofEntityByRole(this._hass, 'pet_profiles', this.config.profiles_entity);
     const avatars = profiles?.attributes?.avatars || {};
     const names = [...new Set([
       ...Object.keys(avatars),
-      ...Object.keys(isEating ? (attrs.by_cat || {}) : (attrs.latest_by_cat || {})),
+      ...Object.keys(isEating ? (attrs.by_pet || {}) : (attrs.latest_by_pet || {})),
     ])].slice(0, 6);
-    const cats = names.map(name => ({name, avatar:avatars[name] || ''}));
-    const cards = cats.map(cat => {
-      const avatar = cat.avatar;
+    const pets = names.map(name => ({name, avatar:avatars[name] || ''}));
+    const cards = pets.map(pet => {
+      const avatar = pet.avatar;
       let main, sub, badge = '';
       if (isEating) {
-        const count = Number((attrs.by_cat || {})[cat.name] || 0);
-        const seconds = Number((attrs.duration_by_cat || {})[cat.name] || 0);
+        const count = Number((attrs.by_pet || {})[pet.name] || 0);
+        const seconds = Number((attrs.duration_by_pet || {})[pet.name] || 0);
         main = `${count}<span>次</span>`;
         sub = `约 ${this.formatDuration(seconds)}`;
       } else {
-        const item = (attrs.latest_by_cat || {})[cat.name];
+        const item = (attrs.latest_by_pet || {})[pet.name];
         if (item) {
           const date = new Date(item.time);
           main = `${date.getMonth()+1}月${date.getDate()}日`;
@@ -141,9 +141,9 @@ class MeoofCatSummary extends HTMLElement {
           badge = item.inferred ? '<span class="badge">体重推断</span>' : '';
         } else { main = '暂无'; sub = '还没有如厕记录'; }
       }
-      return `<div class="cat-card">
+      return `<div class="pet-card">
         <div class="avatar-wrap">${avatar ? `<img src="${this.esc(avatar)}">` : '<div class="avatar-fallback">🐈</div>'}</div>
-        <div class="cat-name">${cat.name}</div>
+        <div class="pet-name">${pet.name}</div>
         <div class="main-value">${main}</div>
         <div class="sub-value">${sub}</div>${badge}
       </div>`;
@@ -152,16 +152,16 @@ class MeoofCatSummary extends HTMLElement {
     this.innerHTML = `<ha-card><style>
       ha-card{padding:18px;background:var(--ha-card-background,var(--card-background-color));overflow:hidden}
       .top{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 16px}.title{font-size:20px;font-weight:650;letter-spacing:-.3px}.total{font-size:13px;color:var(--secondary-text-color)}
-      .cats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.cat-card{position:relative;text-align:center;padding:16px 8px 14px;border-radius:18px;background:var(--secondary-background-color);min-width:0}
+      .pets{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.pet-card{position:relative;text-align:center;padding:16px 8px 14px;border-radius:18px;background:var(--secondary-background-color);min-width:0}
       .avatar-wrap{width:58px;height:58px;margin:0 auto 9px}.avatar-wrap img,.avatar-fallback{width:58px;height:58px;border-radius:50%;object-fit:cover;display:flex;align-items:center;justify-content:center;background:var(--card-background-color);font-size:34px;box-shadow:0 2px 10px rgba(0,0,0,.10)}
-      .cat-name{font-size:15px;font-weight:650;margin-bottom:5px}.main-value{font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap}.main-value span{font-size:12px;font-weight:500;margin-left:2px;color:var(--secondary-text-color)}
+      .pet-name{font-size:15px;font-weight:650;margin-bottom:5px}.main-value{font-size:22px;font-weight:700;line-height:1.15;white-space:nowrap}.main-value span{font-size:12px;font-weight:500;margin-left:2px;color:var(--secondary-text-color)}
       .sub-value{font-size:12px;color:var(--secondary-text-color);margin-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.badge{display:inline-block;margin-top:7px;padding:2px 7px;border-radius:999px;background:color-mix(in srgb,var(--warning-color) 14%,transparent);color:var(--warning-color);font-size:10px}
-      @media(max-width:430px){ha-card{padding:14px}.cats{gap:7px}.cat-card{padding:13px 4px 12px;border-radius:15px}.avatar-wrap,.avatar-wrap img,.avatar-fallback{width:48px;height:48px}.main-value{font-size:18px}.sub-value{font-size:11px}}
-    </style><div class="top"><div class="title">${isEating ? '今日进食' : '最近如厕'}</div>${isEating ? `<div class="total">今日共 ${total} 次</div>` : '<div class="total">跨日保留</div>'}</div><div class="cats">${cards}</div></ha-card>`;
+      @media(max-width:430px){ha-card{padding:14px}.pets{gap:7px}.pet-card{padding:13px 4px 12px;border-radius:15px}.avatar-wrap,.avatar-wrap img,.avatar-fallback{width:48px;height:48px}.main-value{font-size:18px}.sub-value{font-size:11px}}
+    </style><div class="top"><div class="title">${isEating ? '今日进食' : '最近如厕'}</div>${isEating ? `<div class="total">今日共 ${total} 次</div>` : '<div class="total">跨日保留</div>'}</div><div class="pets">${cards}</div></ha-card>`;
   }
 }
-customElements.define('meoof-cat-summary', MeoofCatSummary);
-window.customCards.push({type:'meoof-cat-summary', name:'觅凹猫咪摘要卡'});
+customElements.define('meoof-pet-summary', MeoofPetSummary);
+window.customCards.push({type:'meoof-pet-summary', name:'觅凹宠物摘要卡'});
 
 class MeoofFeedTimeline extends HTMLElement {
   setConfig(config) { this.config = config || {}; this.period = this.period || 'week'; }
@@ -218,13 +218,13 @@ class MeoofLatestEatingCard extends HTMLElement {
     const camera = meoofEntityByRole(this._hass, 'latest_eating_camera', this.config.camera_entity);
     const latest = meoofEntityByRole(this._hass, 'latest_eating', this.config.entity);
     const picture = camera?.attributes?.entity_picture || '';
-    const cat = latest?.attributes?.cat || '暂无记录';
+    const pet = latest?.attributes?.pet || '暂无记录';
     const rawTime = latest?.attributes?.time || latest?.attributes?.event_time;
     const time = rawTime ? new Date(rawTime).toLocaleString('zh-CN',{hour12:false}) : '';
     this.innerHTML = `<ha-card><style>
       ha-card{overflow:hidden}.photo{position:relative;aspect-ratio:16/10;background:var(--secondary-background-color)}.photo img{width:100%;height:100%;object-fit:cover;display:block}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
-      .caption{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.cat{font-size:17px;font-weight:650}.time{font-size:12px;color:var(--secondary-text-color)}
-    </style><div class="photo">${picture ? `<img src="${this.esc(picture)}">` : '<div class="empty">暂无进食截图</div>'}</div><div class="caption"><div class="cat">${this.esc(cat)}</div><div class="time">${this.esc(time)}</div></div></ha-card>`;
+      .caption{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.pet{font-size:17px;font-weight:650}.time{font-size:12px;color:var(--secondary-text-color)}
+    </style><div class="photo">${picture ? `<img src="${this.esc(picture)}">` : '<div class="empty">暂无进食截图</div>'}</div><div class="caption"><div class="pet">${this.esc(pet)}</div><div class="time">${this.esc(time)}</div></div></ha-card>`;
   }
 }
 customElements.define('meoof-latest-eating', MeoofLatestEatingCard);

@@ -57,7 +57,7 @@ class MeoofCamera(MeoofEntity, Camera):
 
 class MeoofPendingReviewCamera(MeoofEntity, Camera):
     _attr_name = "最新待分类截图"
-    _attr_icon = "mdi:cat"
+    _attr_icon = "mdi:paw"
     _attr_content_type = "image/jpeg"
 
     def __init__(self, coordinator, entry):
@@ -67,11 +67,11 @@ class MeoofPendingReviewCamera(MeoofEntity, Camera):
 
     @property
     def is_on(self):
-        return bool((self.coordinator.data or {}).get("cats", {}).get("pending_review"))
+        return bool((self.coordinator.data or {}).get("pets", {}).get("pending_review"))
 
     @property
     def extra_state_attributes(self):
-        pending = (self.coordinator.data or {}).get("cats", {}).get("pending_review", [])
+        pending = (self.coordinator.data or {}).get("pets", {}).get("pending_review", [])
         latest = pending[-1] if pending else {}
         return {"pending_count": len(pending),
                 "event_id": latest.get("event_id"),
@@ -83,7 +83,7 @@ class MeoofPendingReviewCamera(MeoofEntity, Camera):
 
 class MeoofLatestEatingCamera(MeoofEntity, Camera):
     _attr_name = "最近进食截图"
-    _attr_icon = "mdi:cat"
+    _attr_icon = "mdi:paw"
     _attr_content_type = "image/jpeg"
 
     def __init__(self, coordinator, entry):
@@ -93,12 +93,12 @@ class MeoofLatestEatingCamera(MeoofEntity, Camera):
 
     @property
     def is_on(self):
-        return bool((self.coordinator.data or {}).get("cats", {}).get("latest"))
+        return bool((self.coordinator.data or {}).get("pets", {}).get("latest"))
 
     @property
     def extra_state_attributes(self):
-        latest = (self.coordinator.data or {}).get("cats", {}).get("latest") or {}
-        return {"cat": latest.get("cat"), "event_time": latest.get("time"),
+        latest = (self.coordinator.data or {}).get("pets", {}).get("latest") or {}
+        return {"pet": latest.get("pet"), "event_time": latest.get("time"),
                 "meoof_card_role": "latest_eating_camera"}
 
     async def async_camera_image(self, width=None, height=None):
@@ -118,12 +118,12 @@ class MeoofProfileSampleCamera(MeoofEntity, Camera):
 
     @property
     def is_on(self):
-        profiles = (self.coordinator.data or {}).get("cats", {}).get("profiles", {})
-        return profiles.get(self.coordinator.client.cat_name, 0) > self._index
+        profiles = (self.coordinator.data or {}).get("pets", {}).get("profiles", {})
+        return profiles.get(self.coordinator.client.pet_name, 0) > self._index
 
     @property
     def extra_state_attributes(self):
-        return {"cat": self.coordinator.client.cat_name,
+        return {"pet": self.coordinator.client.pet_name,
                 "sample_number": self._index + 1}
 
     async def async_camera_image(self, width=None, height=None):

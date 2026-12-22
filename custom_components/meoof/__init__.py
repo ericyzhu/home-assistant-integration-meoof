@@ -54,7 +54,7 @@ class MeoofEatingSnapshotView(HomeAssistantView):
         hass = request.app["hass"]
         for coordinator in hass.data.get(DOMAIN, {}).values():
             client = getattr(coordinator, "client", None)
-            profiles = getattr(client, "cat_profiles", None)
+            profiles = getattr(client, "pet_profiles", None)
             if profiles is None:
                 continue
             if not profiles.valid_snapshot_token(filename, request.query.get("token")):
@@ -86,11 +86,11 @@ class MeoofProfileImageView(HomeAssistantView):
         coordinator = _coordinator(request.app["hass"])
         if coordinator is None:
             raise web.HTTPNotFound()
-        if not coordinator.client.cat_profiles.valid_profile_token(
+        if not coordinator.client.pet_profiles.valid_profile_token(
                 name, filename, request.query.get("token")):
             raise web.HTTPNotFound()
         image = await asyncio.to_thread(
-            coordinator.client.cat_profiles.profile_image, name, filename)
+            coordinator.client.pet_profiles.profile_image, name, filename)
         if image is None:
             raise web.HTTPNotFound()
         return web.Response(body=image, content_type="image/jpeg",
@@ -110,7 +110,7 @@ class MeoofSmartFeedSnapshotView(HomeAssistantView):
         hass = request.app["hass"]
         for coordinator in hass.data.get(DOMAIN, {}).values():
             client = getattr(coordinator, "client", None)
-            if client is None or not client.cat_profiles.valid_smart_feed_snapshot_token(
+            if client is None or not client.pet_profiles.valid_smart_feed_snapshot_token(
                     filename, request.query.get("token")):
                 continue
             if not any(record.get("snapshot_file") == filename
@@ -135,7 +135,7 @@ class MeoofManageView(HomeAssistantView):
         coordinator = _coordinator(request.app["hass"])
         if coordinator is None:
             raise web.HTTPServiceUnavailable()
-        data = await asyncio.to_thread(coordinator.client.cat_profiles.manage_data)
+        data = await asyncio.to_thread(coordinator.client.pet_profiles.manage_data)
         return self.json(data)
 
     async def post(self, request):
@@ -144,17 +144,17 @@ class MeoofManageView(HomeAssistantView):
             raise web.HTTPServiceUnavailable()
         body = await request.json()
         action = body.get("action")
-        profiles = coordinator.client.cat_profiles
+        profiles = coordinator.client.pet_profiles
         try:
             if action == "reclassify":
                 await asyncio.to_thread(profiles.reclassify_event,
-                                        body["snapshot"], body["cat"],
+                                        body["snapshot"], body["pet"],
                                         bool(body.get("learn")))
             elif action == "delete_event":
                 await asyncio.to_thread(profiles.delete_event, body["snapshot"])
             elif action == "delete_sample":
                 await asyncio.to_thread(profiles.delete_profile_sample,
-                                        body["cat"], body["filename"])
+                                        body["pet"], body["filename"])
             elif action == "upload_sample":
                 raw = body["image"].split(",", 1)[-1]
                 image_bytes = base64.b64decode(raw, validate=True)
@@ -164,7 +164,7 @@ class MeoofManageView(HomeAssistantView):
                     output = io.BytesIO()
                     image.save(output, "JPEG", quality=90)
                 await asyncio.to_thread(profiles.add_profile_sample,
-                                        body["cat"], output.getvalue())
+                                        body["pet"], output.getvalue())
             else:
                 raise ValueError("unknown action")
         except (KeyError, ValueError, OSError) as exc:
@@ -185,7 +185,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         hass.http.register_view(MeoofManageView)
         domain_data["snapshot_view_registered"] = True
     coordinator = MeoofCoordinator(hass, MeoofRuntimeClient(hass, entry))
-    await asyncio.to_thread(coordinator.client.cat_profiles.load)
+    await asyncio.to_thread(coordinator.client.pet_profiles.load)
     await coordinator.async_config_entry_first_refresh()
     domain_data[entry.entry_id] = coordinator
     entry.async_on_unload(entry.add_update_listener(_async_reload_entry))

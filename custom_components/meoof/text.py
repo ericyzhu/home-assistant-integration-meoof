@@ -6,23 +6,23 @@ from .entity import MeoofEntity
 
 async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
-    async_add_entities([MeoofCatName(coordinator, entry)])
+    async_add_entities([MeoofPetName(coordinator, entry)])
 
 
-class MeoofCatName(MeoofEntity, TextEntity):
-    _attr_name = "猫咪档案名称"
+class MeoofPetName(MeoofEntity, TextEntity):
+    _attr_name = "宠物档案名称"
     _attr_icon = "mdi:form-textbox"
     _attr_native_min = 0
     _attr_native_max = 40
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
-        self._attr_unique_id = entry.entry_id + "-cat-name"
+        self._attr_unique_id = entry.entry_id + "-pet-name"
 
     @property
     def native_value(self):
-        return self.coordinator.client.cat_name
+        return self.coordinator.client.pet_name
 
     async def async_set_value(self, value):
-        self.coordinator.client.cat_name = value.strip()
+        self.coordinator.client.pet_name = value.strip()
         self.async_write_ha_state()

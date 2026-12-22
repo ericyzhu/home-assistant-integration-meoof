@@ -24,24 +24,24 @@
     "step": {
       "init": {
         "menu_options": {
-          "cat_profile": "Add cat profile photo",
-          "delete_cat_profile": "Delete cat profile",
-          "recognition": "Cat recognition API",
+          "pet_profile": "Add pet profile photo",
+          "delete_pet_profile": "Delete pet profile",
+          "recognition": "Pet recognition API",
           "smart_feed": "Smart feed suppression",
           "reauth": "Reauthenticate feed history"
         }
       },
-      "cat_profile": {
-        "title": "Add cat profile photo",
-        "description": "Enter a cat name and upload a photo. Add several photos under the same name to improve recognition.",
-        "data": {"name": "Cat name", "image": "Reference photo"}
+      "pet_profile": {
+        "title": "Add pet profile photo",
+        "description": "Enter a pet name and upload a photo. Add several photos under the same name to improve recognition.",
+        "data": {"name": "Pet name", "image": "Reference photo"}
       },
-      "delete_cat_profile": {
-        "title": "Delete cat profile",
-        "data": {"name": "Cat"}
+      "delete_pet_profile": {
+        "title": "Delete pet profile",
+        "data": {"name": "Pet"}
       },
       "recognition": {
-        "title": "External cat recognition",
+        "title": "External pet recognition",
         "description": "Snapshots are uploaded only after feeding activity is detected and recognition is enabled. The endpoint must support the OpenAI chat/completions vision format.",
         "data": {
           "recognition_enabled": "Enable external recognition",
@@ -78,7 +78,7 @@
       "no_devices": "No devices were found for this account",
       "invalid_image": "This image could not be processed"
     },
-    "abort": {"no_cat_profiles": "No cat profiles exist yet"}
+    "abort": {"no_pet_profiles": "No pet profiles exist yet"}
   },
   "entity": {
     "binary_sensor": {

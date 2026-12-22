@@ -10,7 +10,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
     coordinator = hass.data[DOMAIN][entry.entry_id]
     async_add_entities([
         MeoofStatusSensor(coordinator, entry, "battery", "电池电量", "%", "mdi:battery"),
-        MeoofStatusSensor(coordinator, entry, "eat_detection", "进食检测灵敏度", None, "mdi:cat"),
+        MeoofStatusSensor(coordinator, entry, "eat_detection", "进食检测灵敏度", None, "mdi:paw"),
         MeoofStatusSensor(coordinator, entry, "word_one", "状态字一", None, "mdi:code-braces"),
         MeoofStatusSensor(coordinator, entry, "word_two", "状态字二", None, "mdi:code-braces"),
         MeoofRawStatus(coordinator, entry),
@@ -18,7 +18,7 @@ async def async_setup_entry(hass, entry, async_add_entities):
         MeoofLatestFeedRecord(coordinator, entry),
         MeoofForagingHistory(coordinator, entry),
         MeoofLatestForagingRecord(coordinator, entry),
-        MeoofCatProfiles(coordinator, entry),
+        MeoofPetProfiles(coordinator, entry),
         MeoofLatestEating(coordinator, entry),
         MeoofPendingReview(coordinator, entry),
         MeoofLitterHistory(coordinator, entry),
@@ -188,7 +188,7 @@ def _format_foraging_record(record, recordings=None):
 
 class MeoofForagingHistory(MeoofEntity, SensorEntity):
     _attr_name = "觅食记录"
-    _attr_icon = "mdi:cat"
+    _attr_icon = "mdi:paw"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -209,7 +209,7 @@ class MeoofForagingHistory(MeoofEntity, SensorEntity):
 
 class MeoofLatestForagingRecord(MeoofEntity, SensorEntity):
     _attr_name = "最近一条觅食记录"
-    _attr_icon = "mdi:cat"
+    _attr_icon = "mdi:paw"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -231,28 +231,28 @@ class MeoofLatestForagingRecord(MeoofEntity, SensorEntity):
         return self._record or {}
 
 
-class MeoofCatProfiles(MeoofEntity, SensorEntity):
-    _attr_name = "猫咪档案"
-    _attr_icon = "mdi:cat-multiple"
+class MeoofPetProfiles(MeoofEntity, SensorEntity):
+    _attr_name = "宠物档案"
+    _attr_icon = "mdi:paw"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
-        self._attr_unique_id = entry.entry_id + "-cat-profiles"
+        self._attr_unique_id = entry.entry_id + "-pet-profiles"
 
     @property
     def native_value(self):
-        return len((self.coordinator.data or {}).get("cats", {}).get("profiles", {}))
+        return len((self.coordinator.data or {}).get("pets", {}).get("profiles", {}))
 
     @property
     def extra_state_attributes(self):
-        return {"profiles": (self.coordinator.data or {}).get("cats", {}).get("profiles", {}),
-                "avatars": self.coordinator.client.cat_profiles.profile_avatars(),
-                "meoof_card_role": "cat_profiles"}
+        return {"profiles": (self.coordinator.data or {}).get("pets", {}).get("profiles", {}),
+                "avatars": self.coordinator.client.pet_profiles.profile_avatars(),
+                "meoof_card_role": "pet_profiles"}
 
 
 class MeoofLatestEating(MeoofEntity, SensorEntity):
-    _attr_name = "最近进食猫咪"
-    _attr_icon = "mdi:cat"
+    _attr_name = "最近进食宠物"
+    _attr_icon = "mdi:paw"
 
     def __init__(self, coordinator, entry):
         super().__init__(coordinator, entry)
@@ -260,18 +260,18 @@ class MeoofLatestEating(MeoofEntity, SensorEntity):
 
     @property
     def native_value(self):
-        latest = (self.coordinator.data or {}).get("cats", {}).get("latest")
+        latest = (self.coordinator.data or {}).get("pets", {}).get("latest")
         if latest:
             try:
                 event_time = datetime.fromisoformat(latest["time"]).strftime("%H:%M:%S")
             except (KeyError, ValueError):
                 event_time = "--:--:--"
-            return f"{latest.get('cat', '未知猫咪')} · {event_time}"
-        return latest.get("cat") if latest else "暂无记录"
+            return f"{latest.get('pet', '未知宠物')} · {event_time}"
+        return latest.get("pet") if latest else "暂无记录"
 
     @property
     def extra_state_attributes(self):
-        return ((self.coordinator.data or {}).get("cats", {}).get("latest") or {}) | {
+        return ((self.coordinator.data or {}).get("pets", {}).get("latest") or {}) | {
             "meoof_card_role": "latest_eating"}
 
 
@@ -286,11 +286,11 @@ class MeoofEatingSummary(MeoofEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return (self.coordinator.data or {}).get("cats", {}).get(self._period, {}).get("count", 0)
+        return (self.coordinator.data or {}).get("pets", {}).get(self._period, {}).get("count", 0)
 
     @property
     def extra_state_attributes(self):
-        return (self.coordinator.data or {}).get("cats", {}).get(self._period, {}) | {
+        return (self.coordinator.data or {}).get("pets", {}).get(self._period, {}) | {
             "meoof_card_role": f"eating_{self._period}"}
 
 
@@ -304,11 +304,11 @@ class MeoofPendingReview(MeoofEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return len((self.coordinator.data or {}).get("cats", {}).get("pending_review", []))
+        return len((self.coordinator.data or {}).get("pets", {}).get("pending_review", []))
 
     @property
     def extra_state_attributes(self):
-        records = (self.coordinator.data or {}).get("cats", {}).get("pending_review", [])
+        records = (self.coordinator.data or {}).get("pets", {}).get("pending_review", [])
         return {"records": records[-50:]}
 
 
@@ -322,21 +322,21 @@ class MeoofLitterHistory(MeoofEntity, SensorEntity):
 
     @property
     def native_value(self):
-        return (self.coordinator.data or {}).get("cats", {}).get(
+        return (self.coordinator.data or {}).get("pets", {}).get(
             "litter_day", {}).get("count", 0)
 
     @property
     def extra_state_attributes(self):
-        cats = (self.coordinator.data or {}).get("cats", {})
-        result = dict(cats.get("litter_day", {}))
-        week = cats.get("litter_week", {})
-        month = cats.get("litter_month", {})
+        pets = (self.coordinator.data or {}).get("pets", {})
+        result = dict(pets.get("litter_day", {}))
+        week = pets.get("litter_week", {})
+        month = pets.get("litter_month", {})
         result["week_count"] = week.get("count", 0)
-        result["week_by_cat"] = week.get("by_cat", {})
+        result["week_by_pet"] = week.get("by_pet", {})
         result["week_events"] = week.get("events", [])
         result["month_count"] = month.get("count", 0)
-        result["month_by_cat"] = month.get("by_cat", {})
+        result["month_by_pet"] = month.get("by_pet", {})
         result["month_events"] = month.get("events", [])
-        result["latest_by_cat"] = cats.get("litter_latest_by_cat", {})
+        result["latest_by_pet"] = pets.get("litter_latest_by_pet", {})
         result["meoof_card_role"] = "litter_history"
         return result
