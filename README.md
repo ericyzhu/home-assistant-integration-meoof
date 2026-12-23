@@ -236,7 +236,9 @@ test_entity: button.your_feeder_test_food_level
 - `/config/.meoof/smart-feed/`：余粮检查截图
 - `/config/.meoof/pets/playback/`：已下载的录像（通过 `/api/meoof/playback/...` 签名接口访问，不再放在公开的 `/config/www`）
 
-移除集成不会自动删除这些私人数据。彻底卸载时，先在 HA 删除集成并重启，再删除 `custom_components/meoof`；确认无需恢复后，才手动删除上述数据目录。
+在 Home Assistant 中删除 Meoof 的配置条目时，集成会调用 `async_remove_entry` 自动清理整个 `/config/.meoof/` 目录，包括登录凭据、宠物档案、事件、截图、回放、缓存、运行时二进制和摄像头工作目录；操作前请先备份需要保留的数据。如果同一账号或其他账号还存在其他 Meoof 配置条目，则不会删除共享目录，直到最后一个配置条目被删除时才清理。
+
+仅仅在 HACS 中卸载集成或手动删除 `custom_components/meoof` 不会触发该清理，也不会在重载或禁用集成时删除数据。推荐卸载顺序是：先在 HA 中删除 Meoof 配置条目，再卸载 HACS 集成或删除 `custom_components/meoof`，最后重启 HA。如果自动清理被跳过，确认无需恢复后再手动删除 `/config/.meoof/`。
 
 ## 常见问题
 

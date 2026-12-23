@@ -5,6 +5,7 @@ from homeassistant.components.frontend import add_extra_js_url
 from aiohttp import web
 import asyncio
 import pathlib
+import shutil
 import base64
 import io
 from PIL import Image
@@ -273,3 +274,12 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         await hass.data[DOMAIN][entry.entry_id].client.stop_smart_feed_monitor()
         hass.data[DOMAIN].pop(entry.entry_id)
     return unloaded
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Remove private integration data when the last config entry is deleted."""
+    if any(item.entry_id != entry.entry_id
+           for item in hass.config_entries.async_entries(DOMAIN)):
+        return
+    await hass.async_add_executor_job(
+        shutil.rmtree, hass.config.path(".meoof"), True)
