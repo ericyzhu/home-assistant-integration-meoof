@@ -87,7 +87,7 @@
 4. 点击提交，收到短信后，在下一步输入验证码。
 5. 登录成功后，集成会选择账号下设备并创建实体。
 
-集成把登录结果写入 `/config/meoof-device-secrets.json`。该文件包含敏感凭据，应纳入 HA 备份，但绝不能上传 GitHub 或公开分享。
+集成把登录结果写入 `/config/.meoof/device-secrets.json`。该文件包含敏感凭据，应纳入 HA 备份，但绝不能上传 GitHub 或公开分享。
 
 ## 开箱即用的仪表盘卡片
 
@@ -158,7 +158,7 @@ image_entity: image.your_feeder_latest_eating
 2. 建议每只宠物添加多张，包括正面、侧面、白天和彩色/夜视画面。
 3. 可在记录纠错卡片里维护完整图库；纠错时勾选“加入识别图库”，提交后该截图会立刻作为该宠物的参考样本保存。
 
-本地档案和截图位于 `/config/.meoof-pets/`。单只宠物默认只保留最近 10 张档案样本，识别会使用其中最近的样本。
+本地档案和截图位于 `/config/.meoof/pets/`。单只宠物默认只保留最近 10 张档案样本，识别会使用其中最近的样本。
 
 ### 外部视觉模型
 
@@ -174,7 +174,7 @@ image_entity: image.your_feeder_latest_eating
 
 ## 安全与隐私
 
-- 登录凭据与设备密码保存在 `/config/meoof-device-secrets.json`，文件权限设为仅当前系统用户可读写；不要把该文件、HA 诊断包或 `.storage` 上传到 issue。
+- 登录凭据与设备密码保存在 `/config/.meoof/device-secrets.json`，文件权限设为仅当前系统用户可读写；不要把该文件、HA 诊断包或 `.storage` 上传到 issue。
 - 宠物档案、进食截图和录像属于家庭隐私数据。对外部视觉模型启用识别即表示相关截图会被发送到你配置的 API 服务。
 - 当前兼容的觅凹云端接口使用 HTTP，HTTPS 端点的证书主机名校验无法通过。手机号、验证码及云端查询参数因此缺少可靠的传输层保护。除非你接受这一上游限制，否则不要启用账号登录和云端历史功能。
 - “手动出粮”和“智能抑制”都会改变真实设备状态。自动化应配置冷却、次数限制和通知；本项目的自动测试不得执行真实出粮。
@@ -188,7 +188,7 @@ image_entity: image.your_feeder_latest_eating
 
 工作流程是“读取设备今日计划 → 获取新的摄像头画面 → 调用视觉模型 → 仅在 `food_level=many` 且达到阈值时关闭今日目标任务 → 回读设备确认 → 通知”。相机、模型、网络、协议或回读确认中的任一步失败，插件都会保留原计划并正常出粮。
 
-插件只修改设备的“今日计划”（协议中的 `week=8`），不会删除星期循环计划。检查审计保存在 `/config/.storage/meoof-smart-feed.json`，截图保存在私有目录 `/config/.meoof-smart-feed/`，并通过带签名的临时资源地址显示，不放入公开的 `/local/` 目录。
+插件只修改设备的“今日计划”（协议中的 `week=8`），不会删除星期循环计划。检查审计保存在 `/config/.storage/meoof-smart-feed.json`，截图保存在私有目录 `/config/.meoof/smart-feed/`，并通过带签名的临时资源地址显示，不放入公开的 `/local/` 目录。
 
 面板可直接使用：
 
@@ -231,10 +231,10 @@ test_entity: button.your_feeder_test_food_level
 
 建议备份：
 
-- `/config/meoof-device-secrets.json`：登录凭据
-- `/config/.meoof-cats/`：宠物档案、事件与截图
-- `/config/.meoof-smart-feed/`：余粮检查截图
-- `/config/.meoof-pets/playback/`：已下载的录像（通过 `/api/meoof/playback/...` 签名接口访问，不再放在公开的 `/config/www`）
+- `/config/.meoof/device-secrets.json`：登录凭据
+- `/config/.meoof/pets/`：宠物档案、事件与截图（`recording-cache/` 中超过 7 天的临时索引/封面会自动清理）
+- `/config/.meoof/smart-feed/`：余粮检查截图
+- `/config/.meoof/pets/playback/`：已下载的录像（通过 `/api/meoof/playback/...` 签名接口访问，不再放在公开的 `/config/www`）
 
 移除集成不会自动删除这些私人数据。彻底卸载时，先在 HA 删除集成并重启，再删除 `custom_components/meoof`；确认无需恢复后，才手动删除上述数据目录。
 
@@ -264,7 +264,7 @@ test_entity: button.your_feeder_test_food_level
 
 ### 历史记录缺失或要求重新认证
 
-先在集成配置中执行重新认证并完整完成“手机号 → 验证码”两步。随后等待一次同步周期。检查 `/config/meoof-device-secrets.json` 是否存在，但不要把文件内容贴到日志或 issue。
+先在集成配置中执行重新认证并完整完成“手机号 → 验证码”两步。随后等待一次同步周期。检查 `/config/.meoof/device-secrets.json` 是否存在，但不要把文件内容贴到日志或 issue。
 
 ### 更新后卡片还是旧样式
 

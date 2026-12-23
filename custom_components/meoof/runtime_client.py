@@ -47,12 +47,11 @@ class MeoofRuntimeClient:
         self.bundled_open_runtime = (self.runtime / "open" /
                                      f"meoof-open-runtime-linux-{runtime_arch}")
         self.open_runtime = pathlib.Path(
-            hass.config.path(".meoof-runtime",
-                             f"meoof-open-runtime-linux-{runtime_arch}"))
+            hass.config.path(".meoof", "bin", "runtime"))
         self._open_runtime_ready = False
         self._open_runtime_lock = asyncio.Lock()
         self._open_host = None
-        self.secrets_path = pathlib.Path(hass.config.path("meoof-device-secrets.json"))
+        self.secrets_path = pathlib.Path(hass.config.path(".meoof", "device-secrets.json"))
         self._unit_type = ""
         self._unit_type_loaded = False
         self._camera_lock = asyncio.Lock()
@@ -82,6 +81,7 @@ class MeoofRuntimeClient:
         self._recording_jobs = {}
         self._recording_state = {}
         self._recording_lock = asyncio.Lock()
+        self._recording_cache_cleaned = 0.0
         self.pet_profiles = PetProfiles(hass)
         self.pet_name = ""
         self._event_process = None
@@ -96,7 +96,7 @@ class MeoofRuntimeClient:
         self._smart_feed_path = pathlib.Path(
             hass.config.path(".storage", "meoof-smart-feed.json"))
         self._smart_feed_snapshot_dir = pathlib.Path(
-            hass.config.path(".meoof-smart-feed"))
+            hass.config.path(".meoof", "smart-feed"))
         self._smart_feed_state = {"processed": {}, "records": []}
 
     def _device(self):
@@ -870,6 +870,10 @@ class MeoofRuntimeClient:
         # dual-bin (U56V and others) under /tmp/mnt/sdcard.
         sdcard = "/tmp/sdcard" if self.single_bin else "/tmp/mnt/sdcard"
         cache = self.pet_profiles.root / "recording-cache"
+        now = time.monotonic()
+        if now - self._recording_cache_cleaned >= 3600:
+            self._recording_cache_cleaned = now
+            await asyncio.to_thread(self._prune_recording_cache, cache)
         index_path = cache / (local_time.strftime("%Y%m%d") + "-day_idx.txt")
         index_source = f"{sdcard}/video/{day}/day_idx.txt"
         try:
@@ -890,6 +894,26 @@ class MeoofRuntimeClient:
         cover = await self._download_remote_file(folder + "/cover.jpg", cover_path)
         return cover, {"start": start, "duration": duration,
                        "source": folder + "/0000.mp4", "cover": cover_path.name}
+
+    @staticmethod
+    def _prune_recording_cache(cache):
+        """Remove stale temporary recording index/cover files."""
+        cutoff = time.time() - 7 * 86400
+        try:
+            paths = list(cache.iterdir())
+        except OSError:
+            return
+        for path in paths:
+            if not path.is_file():
+                continue
+            if not (path.name.endswith("-day_idx.txt")
+                    or path.suffix.lower() in (".jpg", ".part")):
+                continue
+            try:
+                if path.stat().st_mtime < cutoff:
+                    path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     async def _handle_recorded_eat_event(self, record):
         event_id = str(record.get("id"))
@@ -1143,7 +1167,7 @@ class MeoofRuntimeClient:
                 for lines in self._camera_stderr.values():
                     lines.clear()
                 await self._pause_event_monitor_for_camera()
-                work = pathlib.Path(self.hass.config.path(".meoof-camera"))
+                work = pathlib.Path(self.hass.config.path(".meoof", "camera"))
                 await asyncio.to_thread(work.mkdir, mode=0o700, exist_ok=True)
                 fifo = work / "video.h264"
                 if await asyncio.to_thread(fifo.exists):

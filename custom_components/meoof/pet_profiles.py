@@ -10,7 +10,7 @@ class PetProfiles:
     """Local pet profiles, reference images and eating-event archive."""
 
     def __init__(self, hass):
-        self.root = pathlib.Path(hass.config.path(".meoof-pets"))
+        self.root = pathlib.Path(hass.config.path(".meoof", "pets"))
         self.path = self.root / "data.json"
         self.data = {"profiles": {}, "events": []}
         self._profile_avatars_cache = {}

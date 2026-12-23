@@ -18,7 +18,7 @@ class LoginFlowMixin:
         login = await self.hass.async_add_executor_job(cloud_auth.login_with_code, userid, code, 0)
         if not login["devices"]:
             raise LookupError("no_devices")
-        path = self.hass.config.path("meoof-device-secrets.json")
+        path = self.hass.config.path(".meoof", "device-secrets.json")
         await self.hass.async_add_executor_job(cloud_auth.save_login, path, login)
         return login
 

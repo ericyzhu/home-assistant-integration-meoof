@@ -93,6 +93,7 @@ def login_with_code(userid, code, server=0):
 
 def save_login(path, login):
     path = pathlib.Path(path)
+    path.parent.mkdir(parents=True, mode=0o700, exist_ok=True)
     temp = path.with_suffix(".tmp")
     temp.write_text(json.dumps(login, ensure_ascii=False, indent=2), encoding="utf-8")
     os.chmod(temp, 0o600)

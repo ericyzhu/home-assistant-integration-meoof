@@ -5,8 +5,8 @@ Report vulnerabilities privately through GitHub's Security Advisories for
 device passwords, snapshots or recordings to a public issue.
 
 Credentials are stored in Home Assistant's configuration directory in
-`meoof-device-secrets.json`. Cat reference images and event snapshots are kept
-under `.meoof-cats/`. Neither location belongs in source control; both are
+`.meoof/device-secrets.json`. Cat reference images and event snapshots are kept
+under `.meoof/pets/`. Neither location belongs in source control; both are
 excluded by this repository's `.gitignore`.
 
 If external image recognition is enabled, selected feeder snapshots and the

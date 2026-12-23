@@ -14,8 +14,7 @@ native/.build/
 .storage/
 secrets.yaml
 meoof-device-secrets.json
-.meoof-cats/
-.meoof-smart-feed/
+.meoof/
 www/meoof-playback/
 *.jpg
 *.jpeg
