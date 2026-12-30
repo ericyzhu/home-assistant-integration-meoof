@@ -5,8 +5,8 @@ import unittest
 from urllib.parse import parse_qs, urlsplit
 
 
-MODULE = pathlib.Path(__file__).parents[1] / "custom_components" / "meoof" / "cat_profiles.py"
-SPEC = importlib.util.spec_from_file_location("meoof_cat_profiles", MODULE)
+MODULE = pathlib.Path(__file__).parents[1] / "custom_components" / "meoof" / "pet_profiles.py"
+SPEC = importlib.util.spec_from_file_location("meoof_pet_profiles", MODULE)
 CAT_PROFILES = importlib.util.module_from_spec(SPEC)
 SPEC.loader.exec_module(CAT_PROFILES)
 
@@ -27,7 +27,7 @@ class _Hass:
 class SmartFeedSnapshotTokenTest(unittest.TestCase):
     def test_signed_url_is_bound_to_smart_feed_filename(self):
         with tempfile.TemporaryDirectory() as root:
-            profiles = CAT_PROFILES.CatProfiles(_Hass(root))
+            profiles = CAT_PROFILES.PetProfiles(_Hass(root))
             profiles.load()
             url = profiles.smart_feed_snapshot_url("check.jpg")
             parsed = urlsplit(url)

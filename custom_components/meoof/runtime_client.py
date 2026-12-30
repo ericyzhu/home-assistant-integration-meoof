@@ -71,8 +71,12 @@ class MeoofRuntimeClient:
         self._camera_stderr_tasks = []
         self._history = None
         self._history_expires = 0.0
+        self._history_backfilled = False
+        self._history_retry_at = 0.0
         self._foraging = None
         self._foraging_expires = 0.0
+        self._foraging_backfilled = False
+        self._foraging_retry_at = 0.0
         self._petkit_sync_expires = 0.0
         self._petkit_litter_history_expires = 0.0
         self._petkit_litter_history = {}
@@ -247,31 +251,12 @@ class MeoofRuntimeClient:
             "power_save": bool(two & 0x10000000), "feed_voice": bool(two & 0x20000000),
         }
         if time.monotonic() >= self._history_expires:
-            try:
-                login = await asyncio.to_thread(
-                    lambda: json.loads(self.secrets_path.read_text(encoding="utf-8")))
-                fresh = await asyncio.to_thread(
-                    cloud_auth.feed_history, login, 30 if self._history is None else 2, 100)
-                self._history = self._merge_cloud_history(self._history, fresh)
-            except RuntimeError as exc:
-                self._history = {"ok": False, "reauth_required": "reauthentication" in str(exc)}
-            except (OSError, ValueError):
-                self._history = {"ok": False}
+            await self._refresh_history("history", cloud_auth.feed_history, 30)
             self._history_expires = time.monotonic() + 30
         result["history"] = self._history
         if time.monotonic() >= self._foraging_expires:
-            try:
-                login = await asyncio.to_thread(
-                    lambda: json.loads(self.secrets_path.read_text(encoding="utf-8")))
-                fresh = await asyncio.to_thread(
-                    cloud_auth.foraging_history, login,
-                    7 if self._foraging is None else 2, 100)
-                self._foraging = self._merge_cloud_history(self._foraging, fresh)
+            if await self._refresh_history("foraging", cloud_auth.foraging_history, 7):
                 self._observe_foraging_history(self._foraging)
-            except RuntimeError as exc:
-                self._foraging = {"ok": False, "reauth_required": "reauthentication" in str(exc)}
-            except (OSError, ValueError):
-                self._foraging = {"ok": False}
             self._foraging_expires = time.monotonic() + 30
         result["foraging"] = self._foraging
         result["recordings"] = self._recording_state
@@ -302,6 +287,37 @@ class MeoofRuntimeClient:
         }
         return result
 
+    async def _refresh_history(self, kind, fetcher, full_days):
+        """Refresh one merged cloud-history cache.
+
+        A cloud error keeps the records collected so far, and an unfinished
+        full backfill is retried (at most every 5 minutes) instead of falling
+        back to the 2-day window for good: a single failed first backfill
+        otherwise froze the cache at two days until the integration reloaded.
+        """
+        previous = getattr(self, f"_{kind}")
+        backfilled = getattr(self, f"_{kind}_backfilled")
+        full = not backfilled and time.monotonic() >= getattr(self, f"_{kind}_retry_at")
+        try:
+            login = await asyncio.to_thread(
+                lambda: json.loads(self.secrets_path.read_text(encoding="utf-8")))
+            fresh = await asyncio.to_thread(
+                fetcher, login, full_days if full else 2, 100)
+        except (RuntimeError, OSError, ValueError) as exc:
+            _LOGGER.debug("Cloud %s refresh failed: %s: %s",
+                          kind, type(exc).__name__, exc)
+            if full:
+                setattr(self, f"_{kind}_retry_at", time.monotonic() + 300)
+            payload = dict(previous) if isinstance(previous, dict) else {}
+            payload.update(ok=False, reauth_required=(
+                isinstance(exc, RuntimeError) and "reauthentication" in str(exc)))
+            setattr(self, f"_{kind}", payload)
+            return False
+        setattr(self, f"_{kind}", self._merge_cloud_history(previous, fresh))
+        if full:
+            setattr(self, f"_{kind}_backfilled", True)
+        return True
+
     @staticmethod
     def _merge_cloud_history(previous, fresh):
         records = {}
@@ -309,7 +325,7 @@ class MeoofRuntimeClient:
             for record in payload.get("records", []):
                 records[str(record.get("id") or (record.get("evt"), len(records)))] = record
         values = sorted(records.values(), key=lambda item: int(item.get("evt", 0) or 0), reverse=True)
-        return {**fresh, "records": values, "count": len(values)}
+        return {**fresh, "records": values, "count": len(values), "reauth_required": False}
 
     async def _sync_petkit_litter_events(self):
         """Archive every raw Petkit litter event instead of only its latest state."""
@@ -820,8 +836,12 @@ class MeoofRuntimeClient:
         """Discard a cached cloud result after credentials are replaced."""
         self._history = None
         self._history_expires = 0.0
+        self._history_backfilled = False
+        self._history_retry_at = 0.0
         self._foraging = None
         self._foraging_expires = 0.0
+        self._foraging_backfilled = False
+        self._foraging_retry_at = 0.0
 
     def _observe_foraging_history(self, history):
         records = history.get("records", [])

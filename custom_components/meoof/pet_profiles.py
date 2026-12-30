@@ -32,7 +32,7 @@ class PetProfiles:
         self._refresh_profile_avatar_cache()
 
     def save(self):
-        self.root.mkdir(mode=0o700, exist_ok=True)
+        self.root.mkdir(mode=0o700, parents=True, exist_ok=True)
         self.data["events"] = self.data["events"][-2000:]
         temp = self.path.with_suffix(".tmp")
         temp.write_text(json.dumps(self.data, ensure_ascii=False), encoding="utf-8")

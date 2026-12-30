@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Keep the cached feed and foraging history when a cloud request fails, and retry an unfinished 30-day backfill instead of only fetching the last two days, so a transient error no longer shrinks the feed timeline to two days until the integration reloads.
+- Create the private pet-profile directory recursively on first save.
+
 ## 1.0.1
 
 - Let the latest-eating card open an entity's more-info dialog on tap, with `tap_action` (more-info, navigate, none) and an optional target entity.

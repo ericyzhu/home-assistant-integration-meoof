@@ -15,7 +15,7 @@ package = types.ModuleType(PACKAGE)
 package.__path__ = [str(ROOT)]
 sys.modules[PACKAGE] = package
 sys.modules[f"{PACKAGE}.cloud_auth"] = types.ModuleType(f"{PACKAGE}.cloud_auth")
-for name in ("cat_profiles", "feed_plan"):
+for name in ("pet_profiles", "feed_plan"):
     spec = importlib.util.spec_from_file_location(
         f"{PACKAGE}.{name}", ROOT / f"{name}.py")
     module = importlib.util.module_from_spec(spec)
