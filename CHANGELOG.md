@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.0.1
+
+- Let the latest-eating card open an entity's more-info dialog on tap, with `tap_action` (more-info, navigate, none) and an optional target entity.
+
 ## 1.0.0-rc.2
 
 - Register bundled Lovelace cards during integration setup, before config-entry

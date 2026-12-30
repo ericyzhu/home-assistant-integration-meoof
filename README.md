@@ -116,7 +116,18 @@ type: custom:meoof-feed-timeline
 type: custom:meoof-latest-eating
 ```
 
-显示最近一次进食截图、识别结果与时间。
+显示最近一次进食截图、识别结果与时间。点击卡片默认打开该喂食器「最近进食」传感器的详情，可用 `tap_action` 改写：
+
+```yaml
+type: custom:meoof-latest-eating
+entity: sensor.your_feeder_latest_eating
+image_entity: image.your_feeder_latest_eating
+tap_action:
+  action: more-info
+  entity: image.your_feeder_latest_eating   # 可选，默认打开 entity 的详情
+```
+
+`tap_action.action` 支持 `more-info`（默认）、`navigate`（配合 `navigation_path`）和 `none`（关闭点击）。
 
 ### 记录纠错与宠物图库
 

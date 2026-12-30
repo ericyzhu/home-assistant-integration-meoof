@@ -220,14 +220,31 @@ class MeoofLatestEatingCard extends HTMLElement {
     if (!this._hass) return;
     const camera = meoofEntityByRole(this._hass, 'latest_eating_camera', this.config.image_entity || this.config.camera_entity);
     const latest = meoofEntityByRole(this._hass, 'latest_eating', this.config.entity);
+    this._targetEntity = this.config.entity || latest?.entity_id || camera?.entity_id;
     const picture = latest?.attributes?.image_url || camera?.attributes?.entity_picture || '';
     const pet = latest?.attributes?.pet || '暂无记录';
     const rawTime = latest?.attributes?.time || latest?.attributes?.event_time;
     const time = rawTime ? new Date(rawTime).toLocaleString('zh-CN',{hour12:false}) : '';
-    this.innerHTML = `<ha-card class="meoof-latest-eating-card"><style>
-      .meoof-latest-eating-card{overflow:hidden;padding:0}.photo{position:relative;aspect-ratio:16/10;background:var(--secondary-background-color)}.photo img{width:100%;height:100%;object-fit:cover;display:block}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
+    const tapAction = this.config.tap_action || { action: 'more-info' };
+    const clickable = tapAction.action && tapAction.action !== 'none';
+    this.innerHTML = `<ha-card class="meoof-latest-eating-card${clickable ? ' clickable' : ''}"><style>
+      .meoof-latest-eating-card{overflow:hidden;padding:0}.meoof-latest-eating-card.clickable{cursor:pointer}.photo{position:relative;aspect-ratio:16/10;background:var(--secondary-background-color)}.photo img{width:100%;height:100%;object-fit:cover;display:block}.empty{height:100%;display:flex;align-items:center;justify-content:center;color:var(--secondary-text-color)}
       .caption{display:flex;justify-content:space-between;align-items:center;padding:14px 16px}.pet{font-size:17px;font-weight:650}.time{font-size:12px;color:var(--secondary-text-color)}
     </style><div class="photo">${picture ? `<img src="${this.esc(picture)}">` : '<div class="empty">暂无进食截图</div>'}</div><div class="caption"><div class="pet">${this.esc(pet)}</div><div class="time">${this.esc(time)}</div></div></ha-card>`;
+    if (clickable) {
+      this.querySelector('ha-card').addEventListener('click', () => this._handleTap(tapAction));
+    }
+  }
+  _handleTap(tapAction) {
+    if (tapAction.action === 'navigate') {
+      if (!tapAction.navigation_path) return;
+      history.pushState(null, '', tapAction.navigation_path);
+      window.dispatchEvent(new CustomEvent('location-changed', { bubbles: true, composed: true }));
+      return;
+    }
+    const entityId = tapAction.entity || tapAction.entity_id || this._targetEntity;
+    if (!entityId) return;
+    this.dispatchEvent(new CustomEvent('hass-more-info', { bubbles: true, composed: true, detail: { entityId } }));
   }
 }
 customElements.define('meoof-latest-eating', MeoofLatestEatingCard);
