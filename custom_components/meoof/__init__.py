@@ -10,12 +10,15 @@ import base64
 import io
 from PIL import Image
 
+from homeassistant.helpers import config_validation as cv
+
 from .const import DOMAIN, PLATFORMS
 from .coordinator import MeoofCoordinator
 from .runtime_client import MeoofRuntimeClient
 
 
 FRONTEND_URL = "/meoof_static/meoof-card.js?v=1.0.1"
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 
 async def _async_register_frontend(hass: HomeAssistant) -> None:

@@ -41,7 +41,7 @@ jobs:
           node-version: "22"
       - uses: actions/setup-go@v5
         with:
-          go-version: "1.24.6"
+          go-version: "1.26.6"
           cache-dependency-path: native/open_tutk_probe/go.sum
       - name: Compile Python
         run: python -m compileall -q custom_components/meoof
