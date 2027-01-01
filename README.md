@@ -60,12 +60,14 @@
 
 ## 安装
 
-### HACS 自定义仓库
+[![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=home-assistant-integration-meoof&owner=ericyzhu)
+
+### Marketplace 自定义仓库
 
 仓库发布到 GitHub 后：
 
-1. 打开 HACS → 集成 → 右上角菜单 → 自定义存储库。
-2. 填入本仓库的 GitHub 地址，类别选择“集成”。
+1. 打开 Marketplace → 集成 → 右上角菜单 → 自定义存储库。
+2. 填入本仓库的 GitHub 地址。
 3. 搜索并安装 **Meoof Pet Feeder**。
 4. 重启 Home Assistant。
 
