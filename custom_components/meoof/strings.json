@@ -1,113 +1,113 @@
 {
-  "title": "觅凹宠物喂食器",
+  "title": "Meoof Pet Feeder",
   "config": {
     "step": {
       "user": {
-        "title": "登录觅凹账号",
-        "description": "请输入觅凹 App 使用的手机号。提交后会发送短信验证码。",
-        "data": {"userid": "手机号"}
+        "title": "Sign in to Meoof",
+        "description": "Enter the phone number used by the Meoof app. A verification code will be sent after you submit.",
+        "data": {"userid": "Phone number"}
       },
       "code": {
-        "title": "输入验证码",
-        "description": "请输入刚刚收到的短信验证码。",
-        "data": {"code": "验证码"}
+        "title": "Enter verification code",
+        "description": "Enter the SMS verification code you just received.",
+        "data": {"code": "Verification code"}
       }
     },
     "error": {
-      "cannot_connect": "无法连接服务或发送验证码失败",
-      "invalid_auth": "验证码无效或登录失败",
-      "no_devices": "账号下没有找到设备"
+      "cannot_connect": "Could not connect or send a verification code",
+      "invalid_auth": "The verification code is invalid or sign-in failed",
+      "no_devices": "No devices were found for this account"
     },
-    "abort": {"already_configured": "该账号已经配置"}
+    "abort": {"already_configured": "This account is already configured"}
   },
   "options": {
     "step": {
       "init": {
         "menu_options": {
-          "pet_profile": "添加宠物档案照片",
-          "delete_pet_profile": "删除宠物档案",
-          "recognition": "宠物识别 API",
-          "smart_feed": "智能抑制出粮",
-          "reauth": "重新认证喂食记录"
+          "pet_profile": "Add pet profile photo",
+          "delete_pet_profile": "Delete pet profile",
+          "recognition": "Pet recognition API",
+          "smart_feed": "Smart feed suppression",
+          "reauth": "Reauthenticate feed history"
         }
       },
       "pet_profile": {
-        "title": "添加宠物档案照片",
-        "description": "输入宠物名并上传已有照片；同一宠物名可重复上传多张，以提高识别率。",
-        "data": {"name": "宠物名称", "image": "参考照片"}
+        "title": "Add pet profile photo",
+        "description": "Enter a pet name and upload a photo. Add several photos under the same name to improve recognition.",
+        "data": {"name": "Pet name", "image": "Reference photo"}
       },
       "delete_pet_profile": {
-        "title": "删除宠物档案",
-        "data": {"name": "选择宠物"}
+        "title": "Delete pet profile",
+        "data": {"name": "Pet"}
       },
       "recognition": {
-        "title": "外部宠物识别",
-        "description": "仅在检测到进食且开关启用时上传截图。接口需兼容 OpenAI chat/completions 视觉格式。",
+        "title": "External pet recognition",
+        "description": "Snapshots are uploaded only after feeding activity is detected and recognition is enabled. The endpoint must support the OpenAI chat/completions vision format.",
         "data": {
-          "recognition_enabled": "启用外部识别",
-          "recognition_url": "API 基础地址",
-          "recognition_api_key": "API 密钥",
-          "recognition_model": "视觉模型名称",
-          "recognition_prompt": "自定义识别提示词"
+          "recognition_enabled": "Enable external recognition",
+          "recognition_url": "API base URL",
+          "recognition_api_key": "API key",
+          "recognition_model": "Vision model",
+          "recognition_prompt": "Custom recognition prompt"
         }
       },
       "smart_feed": {
-        "title": "智能抑制出粮",
-        "description": "每次计划出粮前读取今日计划并拍摄一张实时画面。仅当视觉模型明确判断碗中余粮较多且达到置信度阈值时，才取消当天这一条任务；相机、模型或设备确认失败时仍允许正常出粮。需要先配置可用的视觉 API。",
+        "title": "Smart feed suppression",
+        "description": "Before scheduled feeding, read today's plan and capture a fresh camera frame. Only cancel this one occurrence when the model reports a high food level above the confidence threshold. Camera, model or verification failures allow feeding to continue. A working vision API is required.",
         "data": {
-          "smart_feed_enabled": "启用智能抑制",
-          "smart_feed_lead_minutes": "提前检查分钟数",
-          "smart_feed_confidence": "取消所需最低置信度（0.5–1.0）",
-          "smart_feed_notify_service": "可选通知服务（例如 notify.mobile_app_phone）",
-          "smart_feed_prompt": "可选余粮判断提示词"
+          "smart_feed_enabled": "Enable smart suppression",
+          "smart_feed_lead_minutes": "Check this many minutes early",
+          "smart_feed_confidence": "Minimum confidence to cancel (0.5–1.0)",
+          "smart_feed_notify_service": "Optional notification service (for example notify.mobile_app_phone)",
+          "smart_feed_prompt": "Optional food-level prompt"
         }
       },
       "reauth": {
-        "title": "重新认证",
-        "description": "输入手机号并提交，然后在下一步填写短信验证码。",
-        "data": {"userid": "手机号"}
+        "title": "Reauthenticate",
+        "description": "Enter the phone number, submit it, and then enter the SMS verification code.",
+        "data": {"userid": "Phone number"}
       },
       "code": {
-        "title": "输入验证码",
-        "data": {"code": "验证码"}
+        "title": "Enter verification code",
+        "data": {"code": "Verification code"}
       }
     },
     "error": {
-      "cannot_connect": "无法连接服务或发送验证码失败",
-      "invalid_auth": "验证码无效或登录失败",
-      "no_devices": "账号下没有找到设备",
-      "invalid_image": "无法处理这张图片"
+      "cannot_connect": "Could not connect or send a verification code",
+      "invalid_auth": "The verification code is invalid or sign-in failed",
+      "no_devices": "No devices were found for this account",
+      "invalid_image": "This image could not be processed"
     },
-    "abort": {"no_pet_profiles": "还没有宠物档案"}
+    "abort": {"no_pet_profiles": "No pet profiles exist yet"}
   },
   "entity": {
     "binary_sensor": {
       "left_bin_food": {
         "state": {
-          "on": "是",
-          "off": "否"
+          "on": "Yes",
+          "off": "No"
         }
       },
       "right_bin_food": {
         "state": {
-          "on": "是",
-          "off": "否"
+          "on": "Yes",
+          "off": "No"
         }
       },
       "low_food": {
         "state": {
-          "on": "是",
-          "off": "否"
+          "on": "Yes",
+          "off": "No"
         }
       }
     }
   },
   "device": {
     "mousse_feeder": {
-      "name": "慕斯智能喂食器"
+      "name": "Mousse Smart Pet Feeder"
     },
     "swissroll_feeder": {
-      "name": "蛋卷智能喂食器"
+      "name": "Swissroll Smart Pet Feeder"
     }
   }
 }

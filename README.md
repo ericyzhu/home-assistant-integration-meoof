@@ -15,10 +15,10 @@
 | 手机号验证码登录、设备发现 | 已验证 |
 | 状态、历史、卡片、宠物档案 | 已验证 |
 | 智能余粮检测与单次计划抑制 | 已验证，默认关闭且失败时继续出粮 |
-| HACS 仓库结构 | 已具备，正式地址确定后补充 GitHub 元数据 |
+| HACS 仓库结构 | 已具备，可添加为 HACS 自定义仓库 |
 | 本地设备运行库 | 纯 Go、无 QEMU/Android/厂商 SDK |
 | CPU 架构 | Linux amd64、arm64、armv7 |
-| 公开 Git 历史 | 请从当前审阅后的源码创建干净公开历史 |
+| 公开 Git 历史 | 已发布公开仓库 |
 
 这是非官方社区项目，与觅凹品牌方没有隶属、授权或背书关系。
 
@@ -63,8 +63,6 @@
 [![Open your Home Assistant instance and open a repository in the Marketplace.](https://my.home-assistant.io/badges/marketplace_repository.svg)](https://my.home-assistant.io/redirect/marketplace_repository/?repository=home-assistant-integration-meoof&owner=ericyzhu)
 
 ### Marketplace 自定义仓库
-
-仓库发布到 GitHub 后：
 
 1. 打开 Marketplace → 集成 → 右上角菜单 → 自定义存储库。
 2. 填入本仓库的 GitHub 地址。

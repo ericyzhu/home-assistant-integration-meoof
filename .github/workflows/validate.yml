@@ -5,9 +5,11 @@ on:
   pull_request:
   schedule:
     - cron: "0 0 * * *"
+  workflow_call:
   workflow_dispatch:
 
-permissions: {}
+permissions:
+  contents: read
 
 jobs:
   hacs:
@@ -55,6 +57,26 @@ jobs:
               if ".git" not in path.parts:
                   json.loads(path.read_text(encoding="utf-8"))
                   print(path)
+          PY
+      - name: Validate metadata and translations
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("custom_components/meoof")
+          manifest = json.loads((root / "manifest.json").read_text(encoding="utf-8"))
+          assert manifest["domain"] == "meoof"
+          assert "@ericyzhu" in manifest["codeowners"]
+          assert manifest["config_flow"]
+          hacs = json.loads(Path("hacs.json").read_text(encoding="utf-8"))
+          assert hacs["name"] == "Meoof Pet Feeder"
+          assert hacs["zip_release"] and hacs["filename"] == "meoof.zip"
+          assert json.loads((root / "strings.json").read_text(encoding="utf-8")) == json.loads(
+              (root / "translations/en.json").read_text(encoding="utf-8")
+          )
+          init = (root / "__init__.py").read_text(encoding="utf-8")
+          assert f'?v={manifest["version"]}"' in init
           PY
       - name: Check Lovelace JavaScript
         run: node --check custom_components/meoof/frontend/meoof-card.js

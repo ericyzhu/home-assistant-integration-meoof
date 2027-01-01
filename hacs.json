@@ -1,6 +1,8 @@
 {
   "name": "Meoof Pet Feeder",
+  "country": "CN",
   "render_readme": true,
-  "homeassistant": "2025.1.0"
+  "homeassistant": "2025.1.0",
+  "zip_release": true,
+  "filename": "meoof.zip"
 }
-
